@@ -1,4 +1,3 @@
-import { MAX_INTERVAL_DAYS } from "@leetbook/core";
 import { MAX_DAILY_NEW_LIMIT } from "../../settings/preferences.js";
 
 export interface SchedulingCardProps {
@@ -9,12 +8,12 @@ export interface SchedulingCardProps {
 export function SchedulingCard({ dailyNewLimit, onChangeDailyNewLimit }: SchedulingCardProps) {
   return (
     <section className="settings-card" aria-labelledby="scheduling-heading">
-      <h2 id="scheduling-heading">Scheduling</h2>
-      <dl className="settings-grid">
-        <dt>Algorithm</dt>
-        <dd className="settings-mono">Notion formula · score × 1.5^reps days</dd>
-        <dt>Daily new limit</dt>
-        <dd className="settings-stepper">
+      <div className="settings-row">
+        <div>
+          <h2 id="scheduling-heading">New items per day</h2>
+          <p>Problems and design topics share this limit. Scheduled reviews always appear.</p>
+        </div>
+        <div className="settings-stepper">
           <button
             type="button"
             aria-label="Decrease daily new limit"
@@ -32,10 +31,8 @@ export function SchedulingCard({ dailyNewLimit, onChangeDailyNewLimit }: Schedul
           >
             +
           </button>
-        </dd>
-        <dt>Longest gap</dt>
-        <dd className="settings-mono">{MAX_INTERVAL_DAYS} days</dd>
-      </dl>
+        </div>
+      </div>
     </section>
   );
 }

@@ -2,8 +2,8 @@ import {
   checkPairing,
   DEFAULT_PORT,
   type PairingSettings,
-  pingApp,
   requestPairing,
+  sendQueueStatus,
 } from "../../capture/client.js";
 
 const connect = document.getElementById("connect") as HTMLButtonElement;
@@ -28,9 +28,15 @@ async function showCurrentState(): Promise<void> {
     say("Not connected yet.");
     return;
   }
-  const reachable = await pingApp({ token: pairing.token, port: pairing.port ?? DEFAULT_PORT });
+  const saved = await browser.storage.local.get("leetbook-capture-queue");
+  const queue = saved["leetbook-capture-queue"];
+  const reachable = await sendQueueStatus(Array.isArray(queue) ? queue.length : 0, {
+    token: pairing.token,
+    port: pairing.port ?? DEFAULT_PORT,
+  });
+  connect.hidden = reachable;
   say(
-    reachable ? "Connected — LeetBook is running." : "Paired, but LeetBook isn't running.",
+    reachable ? "Connected — LeetBook is running." : "Open LeetBook and reconnect if needed.",
     reachable ? "paired" : "",
   );
 }
@@ -43,6 +49,7 @@ async function waitForApproval(port: number, requestId: string, deadline: number
     if (state === "approved" && token) {
       await browser.storage.local.set({ "leetbook-pairing": { token, port } });
       code.textContent = "";
+      connect.hidden = true;
       say("Connected — captures will go straight to LeetBook.", "paired");
       return;
     }

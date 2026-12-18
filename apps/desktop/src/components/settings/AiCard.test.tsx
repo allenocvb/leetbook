@@ -27,8 +27,8 @@ describe("AiCard", () => {
   it("says plainly that notes leave the machine", async () => {
     render(<AiCard store={fakeStore(null)} />);
     // The rest of the product promises local-first; this is where that stops being literal.
-    expect(screen.getByText(/sends that topic's notes to Anthropic/)).toBeInTheDocument();
-    expect(screen.getByText(/Nothing is sent while you\s+review/)).toBeInTheDocument();
+    expect(screen.getByText(/prompt and notes to Anthropic/)).toBeInTheDocument();
+    expect(screen.getByText(/reference answers and your written answers/)).toBeInTheDocument();
   });
 
   it("shows only a masked hint of a stored key", async () => {

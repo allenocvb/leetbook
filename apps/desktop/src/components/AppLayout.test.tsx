@@ -49,7 +49,7 @@ describe("App shell", () => {
     await renderApp();
     for (const item of NAV_ITEMS) {
       expect(
-        screen.getByRole("button", { name: new RegExp("^" + item.label) }),
+        screen.getByRole("button", { name: new RegExp(`^${item.label}`) }),
       ).toBeInTheDocument();
     }
   });
@@ -147,9 +147,9 @@ describe("App shell", () => {
     expect(screen.queryByRole("button", { name: /Capture/ })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /Settings/ }));
-    expect(screen.getByText("Set up automatic capture")).toBeInTheDocument();
-    expect(screen.getByText("Listener")).toBeInTheDocument();
-    expect(screen.getByText("Paired extension")).toBeInTheDocument();
+    expect(screen.getByText("Browser extension")).toBeVisible();
+    expect(screen.queryByText("Listener")).toBeNull();
+    expect(screen.queryByText("Paired extension")).toBeNull();
   });
 
   it("navigates to the final settings cards", async () => {
@@ -157,7 +157,7 @@ describe("App shell", () => {
     await userEvent.click(screen.getByRole("button", { name: /Settings/ }));
 
     expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Scheduling" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "New items per day" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Data" })).not.toBeInTheDocument();
   });
 });

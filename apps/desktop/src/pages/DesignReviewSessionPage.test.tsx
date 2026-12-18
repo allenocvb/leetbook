@@ -217,6 +217,7 @@ describe("DesignReviewSessionPage AI grading", () => {
 
     await userEvent.type(screen.getByRole("textbox"), "Hash the key and mod by shard count.");
     await userEvent.click(screen.getByRole("button", { name: "Show answers" }));
+    expect(screen.getByText(/your written answers to Anthropic/)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Grade my answers" }));
 
     await waitFor(() => expect(screen.getByText(/Missed the caching layer/)).toBeInTheDocument());

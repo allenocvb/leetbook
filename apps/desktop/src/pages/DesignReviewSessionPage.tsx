@@ -252,9 +252,15 @@ export function DesignReviewSessionPage({
               <Button onClick={() => setRevealed(true)}>Show answers</Button>
             )}
             {revealed && canGrade && answered.length > 0 && grades === null && (
-              <Button variant="outline" disabled={grading} onClick={() => void grade()}>
-                {grading ? "Grading…" : "Grade my answers"}
-              </Button>
+              <div>
+                <p className="settings-note">
+                  Optional grading sends the questions, reference answers and your written answers
+                  to Anthropic. API charges may apply.
+                </p>
+                <Button variant="outline" disabled={grading} onClick={() => void grade()}>
+                  {grading ? "Grading…" : "Grade my answers"}
+                </Button>
+              </div>
             )}
           </div>
 

@@ -40,7 +40,9 @@ pnpm --filter desktop tauri dev
 The first `tauri dev` compiles the Rust shell and takes a few minutes. Later runs start in
 seconds. The app window opens on its own; leave the command running while you use it.
 
-On first launch you get an intro screen, then an empty problem table. From there:
+After the first welcome, LeetBook opens on Today. Start a review there or choose
+**Practice now** from a problem or design topic. Settings controls how many new items
+join the scheduled reviews each day. To get started, choose either option below.
 
 - **Add a problem by hand** — `+ New problem` in the table header
 - **Let the extension do it** — see below
@@ -69,17 +71,22 @@ pnpm --filter extension build
 
 Then pair it, with the desktop app running:
 
-1. Solve anything on leetcode.com and submit until it's Accepted
-2. The extension asks the app for permission and shows a four-character code
-3. The app raises *"Allow LeetBook Capture to connect?"* with the same code — approve it
-4. The rating toast appears bottom-right; pick 0–5 and the problem lands in the app
-
-Pairing is once per browser. Requests expire after two minutes; if you miss it, submit again.
+1. Open LeetBook Capture’s Options page if it didn’t open on installation.
+2. Click **Connect to LeetBook** and compare the code in both windows.
+3. Approve the matching code in LeetBook.
+4. Rate an accepted submission from the browser prompt.
 
 If the toast never appears, check the app is running and that the extension is enabled for
 leetcode.com. Captures made while the app is closed queue up and flush when it reopens.
 
 ---
+
+## Optional AI
+
+System Design works offline with your own questions. **Generate from notes** sends the
+topic title, prompt and notes to Anthropic using your API key. **Grade my answers** sends
+the questions, reference answers and written answers. Both actions can incur API charges.
+Manage the key in Settings. Self-rating and reviewing saved questions work without a key.
 
 ## Commands
 

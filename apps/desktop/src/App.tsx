@@ -60,16 +60,21 @@ function Shell() {
   const total = counts.due + counts.designDue;
   if (route.view === "intro") {
     return (
-      <IntroScreen
-        problemCount={counts.all}
-        dueCount={total}
-        onStart={() => {
-          try {
-            localStorage.setItem("leetbook.started", "1");
-          } catch {}
-          setRoute({ view: "due-today" });
-        }}
-      />
+      <>
+        {capture.pairPrompt && (
+          <PairApprovalDialog prompt={capture.pairPrompt} onResolve={capture.resolvePairing} />
+        )}
+        <IntroScreen
+          problemCount={counts.all}
+          dueCount={total}
+          onStart={() => {
+            try {
+              localStorage.setItem("leetbook.started", "1");
+            } catch {}
+            setRoute({ view: "due-today" });
+          }}
+        />
+      </>
     );
   }
 
@@ -130,7 +135,6 @@ function Page({
   onOpenTopic,
   onStartDesignReview,
   onBack,
-
   capture,
 }: {
   route: Route;

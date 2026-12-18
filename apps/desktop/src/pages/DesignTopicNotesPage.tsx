@@ -9,7 +9,7 @@ import {
   type DesignTopic,
   tiptapToMarkdown,
 } from "@leetbook/core";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DesignCanvas } from "../components/design/DesignCanvas.js";
 import { DesignTopicDialog } from "../components/design/DesignTopicDialog.js";
 import { DesignTopicHeader } from "../components/design/DesignTopicHeader.js";
@@ -47,6 +47,7 @@ export function DesignTopicNotesPage({
   const [scheduling, setScheduling] = useState<DesignSchedulingState | null>(null);
   const [note, setNote] = useState<DesignNote | null | "loading">("loading");
   const [reviews, setReviews] = useState<DesignReview[]>([]);
+  const latestNotes = useRef<string | null>(null);
   const [editing, setEditing] = useState(false);
   const { theme } = useTheme();
   const { saveState, handleChange, discardPending } = useDesignNoteAutosave(
@@ -118,7 +119,10 @@ export function DesignTopicNotesPage({
           {/* Empty string means "row exists, prose never written" — see putScene. */}
           <NoteEditor
             initialContentJson={note?.contentJson || null}
-            onChange={handleChange}
+            onChange={(json) => {
+              latestNotes.current = json;
+              handleChange(json);
+            }}
             ariaLabel="Topic notes"
           />
 
@@ -137,9 +141,10 @@ export function DesignTopicNotesPage({
             topicId={topic.id}
             title={topic.title}
             prompt={topic.prompt}
-            notes={
-              note?.contentJson ? tiptapToMarkdown(note.contentJson, { includeImages: false }) : ""
-            }
+            getNotes={() => {
+              const json = latestNotes.current ?? note?.contentJson;
+              return json ? tiptapToMarkdown(json, { includeImages: false }) : "";
+            }}
           />
         </div>
 

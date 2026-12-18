@@ -35,9 +35,7 @@ async function setup(capture: CaptureRuntime = READY_CAPTURE) {
       <SettingsPage capture={capture} />
     </DbProvider>,
   );
-  await waitFor(() =>
-    expect(screen.getByText("Notion formula · score × 1.5^reps days")).toBeInTheDocument(),
-  );
+  expect(screen.getByText("New items per day")).toBeVisible();
   return { db };
 }
 
@@ -46,14 +44,13 @@ describe("SettingsPage", () => {
     await setup();
 
     expect(screen.getByText("Extension connected")).toBeInTheDocument();
-    expect(screen.getByText("http://127.0.0.1:7749")).toBeInTheDocument();
-    // The token is deliberately not shown: it is exchanged through the approval handshake,
-    // so surfacing it would only invite the copy-paste flow this replaced.
-    expect(screen.queryByText("7F2K91QD")).not.toBeInTheDocument();
-    expect(screen.getByText("Approve requests when they appear")).toBeInTheDocument();
-    expect(screen.getByText("0 payloads")).toBeInTheDocument();
-    expect(screen.getByText("Notion formula · score × 1.5^reps days")).toBeInTheDocument();
-    expect(screen.getByText("90 days")).toBeInTheDocument();
+    expect(screen.queryByText("http://127.0.0.1:7749")).toBeNull();
+    expect(screen.queryByText("7F2K91QD")).toBeNull();
+    expect(screen.queryByText(/Notion formula/)).toBeNull();
+    expect(screen.queryByText(/payloads/)).toBeNull();
+    expect(screen.queryByText(/no key set/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Manage AI" }));
+    expect(await screen.findByText(/reference answers and your written answers/)).toBeVisible();
     // The Data card (import/export) was removed from Settings on request.
     expect(screen.queryByText(/Local SQLite/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Export JSON" })).not.toBeInTheDocument();
@@ -71,6 +68,7 @@ describe("SettingsPage", () => {
 
   it("disconnects the paired extension only after confirmation", async () => {
     await setup();
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
     await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     expect(regenerateToken).not.toHaveBeenCalled();
 
@@ -84,8 +82,10 @@ describe("SettingsPage", () => {
 
   it("does not claim the extension is connected without an extension report", async () => {
     await setup({ ...READY_CAPTURE, queued: null });
-    expect(screen.getByText("Listener ready")).toBeInTheDocument();
-    expect(screen.getByText("Waiting for extension")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
+    expect(screen.queryByText("Set up automatic capture")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Set up" }));
+    expect(screen.getByText("Set up automatic capture")).toBeVisible();
     expect(screen.queryByText("Extension connected")).not.toBeInTheDocument();
   });
 });

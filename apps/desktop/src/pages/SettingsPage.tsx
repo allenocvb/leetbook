@@ -12,6 +12,7 @@ export interface SettingsPageProps {
 }
 
 export function SettingsPage({ capture, onChanged }: SettingsPageProps) {
+  const [manageAI, setManageAI] = useState(false);
   const [dailyNewLimit, setDailyNewLimit] = useState(readDailyNewLimit);
 
   const changeDailyNewLimit = (value: number) => {
@@ -25,13 +26,28 @@ export function SettingsPage({ capture, onChanged }: SettingsPageProps) {
           <h1>Settings</h1>
         </header>
         <div className="settings-page__cards">
-          <ConnectionCard capture={capture} />
-          <AiCard />
-
           <SchedulingCard
             dailyNewLimit={dailyNewLimit}
             onChangeDailyNewLimit={changeDailyNewLimit}
           />
+          <ConnectionCard capture={capture} />
+          <section className="settings-card" aria-labelledby="ai-features">
+            <div className="settings-row">
+              <div>
+                <h2 id="ai-features">AI features</h2>
+                <p>Generate questions and grade written answers for System Design.</p>
+              </div>
+              <button
+                type="button"
+                className="ui-button ui-button--outline"
+                aria-expanded={manageAI}
+                onClick={() => setManageAI(!manageAI)}
+              >
+                {manageAI ? "Close" : "Manage AI"}
+              </button>
+            </div>
+            {manageAI && <AiCard />}
+          </section>
         </div>
       </div>
     </div>

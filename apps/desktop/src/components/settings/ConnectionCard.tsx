@@ -23,25 +23,15 @@ export function ConnectionCard({ capture }: ConnectionCardProps) {
   const [message, setMessage] = useState<string | null>(null);
   const listenerReady = capture.listener.state === "listening";
   const extensionReported = listenerReady && capture.queued !== null;
-  const headline = extensionReported
-    ? "Extension connected"
-    : listenerReady
-      ? "Listener ready"
-      : capture.listener.state === "checking"
-        ? "Checking listener"
-        : "Extension offline";
-  const listener = capture.pairing
-    ? `http://127.0.0.1:${capture.pairing.port}`
-    : capture.listener.port
-      ? `http://127.0.0.1:${capture.listener.port}`
-      : "Unavailable";
-
+  const [expanded, setExpanded] = useState(false);
+  const action = extensionReported ? "Manage" : listenerReady ? "Set up" : "Help";
   const regenerate = async () => {
     setPending(true);
     setMessage(null);
     const succeeded = await capture.regenerateToken();
     setPending(false);
     setConfirming(false);
+    if (succeeded) setExpanded(false);
     setMessage(
       succeeded
         ? "Disconnected. Press Connect in the extension to pair again."
@@ -51,69 +41,79 @@ export function ConnectionCard({ capture }: ConnectionCardProps) {
 
   return (
     <section className="settings-card" aria-labelledby="connection-heading">
-      <div className="settings-connection__status">
-        <span
-          className={`settings-connection__dot settings-connection__dot--${capture.listener.state}`}
-          aria-hidden="true"
-        />
-        <h2 id="connection-heading">{headline}</h2>
-        <span className="settings-connection__last">
-          {capture.lastCapture
-            ? `last capture ${formatCapture(capture.lastCapture.reviewedAt)}`
-            : "no captures yet"}
-        </span>
-      </div>
-
-      <dl className="settings-grid">
-        <dt>Listener</dt>
-        <dd className="settings-mono">{listener}</dd>
-        <dt>Paired extension</dt>
-        <dd className="settings-token">
-          <span>{capture.pairing ? "Approve requests when they appear" : "Desktop app only"}</span>
-          {!confirming ? (
-            <button
-              type="button"
-              className="settings-link"
-              disabled={!capture.pairing}
-              onClick={() => setConfirming(true)}
-            >
-              Disconnect
-            </button>
-          ) : (
-            <span className="settings-token__confirm">
-              <Button variant="ghost" onClick={() => setConfirming(false)} disabled={pending}>
-                Cancel
-              </Button>
-              <Button variant="outline" onClick={() => void regenerate()} disabled={pending}>
-                {pending ? "Disconnecting…" : "Confirm"}
-              </Button>
-            </span>
-          )}
-        </dd>
-        <dt>Queued</dt>
-        <dd className="settings-mono">
-          {capture.queued === null
-            ? "Waiting for extension"
-            : `${capture.queued} payload${capture.queued === 1 ? "" : "s"}`}
-        </dd>
-      </dl>
-      {!extensionReported && (
-        <div className="settings-connection__setup">
-          <p className="settings-connection__setup-title">Set up automatic capture</p>
-          <ol>
-            <li>Install the LeetBook Capture extension and open its Options page.</li>
-            <li>Press Connect to LeetBook, then approve the code shown here.</li>
-            <li>Rate accepted submissions from the toast as you practice.</li>
-          </ol>
-          <p className="settings-connection__setup-note">
-            If LeetBook is closed, captures stay queued in Chrome and retry every minute.
+      <div className="settings-row">
+        <div>
+          <h2 id="connection-heading">Browser extension</h2>
+          <p>
+            {extensionReported
+              ? "Extension connected"
+              : "Save accepted LeetCode and NeetCode submissions automatically."}
           </p>
+          {extensionReported && capture.lastCapture && (
+            <p>
+              Last saved {capture.lastCapture.title} ·{" "}
+              {formatCapture(capture.lastCapture.reviewedAt)}
+            </p>
+          )}
+          {extensionReported && !!capture.queued && <p>{capture.queued} waiting to sync</p>}
+        </div>
+        <Button
+          variant="outline"
+          aria-expanded={expanded}
+          onClick={() => {
+            setConfirming(false);
+            setExpanded(!expanded);
+          }}
+        >
+          {expanded ? "Close" : action}
+        </Button>
+      </div>
+      {expanded && (
+        <div className="settings-connection__setup">
+          {extensionReported ? (
+            confirming ? (
+              <div className="settings-token__confirm">
+                Disconnect the extension?
+                <Button variant="ghost" onClick={() => setConfirming(false)} disabled={pending}>
+                  Cancel
+                </Button>
+                <Button variant="outline" onClick={() => void regenerate()} disabled={pending}>
+                  {pending ? "Disconnecting…" : "Confirm"}
+                </Button>
+              </div>
+            ) : (
+              <Button variant="outline" onClick={() => setConfirming(true)}>
+                Disconnect
+              </Button>
+            )
+          ) : listenerReady ? (
+            <>
+              <p className="settings-connection__setup-title">Set up automatic capture</p>
+              <ol>
+                <li>
+                  Install LeetBook Capture in Chrome. If installed, open the extension’s Options
+                  page.
+                </li>
+                <li>Choose Connect to LeetBook in Chrome.</li>
+                <li>Check that both codes match, then approve the request here.</li>
+              </ol>
+              <p className="settings-note">
+                If LeetBook is closed, Chrome keeps your submissions until you reopen it.
+              </p>
+            </>
+          ) : (
+            <p className="settings-note">
+              {capture.pairingError ??
+                (capture.listener.state === "checking"
+                  ? "Checking connection…"
+                  : "Automatic capture is unavailable. Close other copies of LeetBook and restart this one.")}
+            </p>
+          )}
         </div>
       )}
-
-      {(message ?? capture.pairingError) && (
-        <p className="settings-card__message" role="status">
-          {message ?? capture.pairingError}
+      {message && (
+        <p className="settings-note" role="status">
+          {message}
         </p>
       )}
     </section>

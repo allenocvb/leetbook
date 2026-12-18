@@ -1,10 +1,11 @@
 import { createDesignQuestionsRepo, type DesignQuestionInput } from "@leetbook/core";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createAnthropicProvider } from "../../ai/anthropic.js";
 import { createApiKeyStore } from "../../ai/apiKeyStore.js";
 import { type QuizProvider, QuizProviderError } from "../../ai/quizProvider.js";
 import { useDb } from "../../db/DbContext.js";
 import { ProblemDialog } from "../problem/ProblemDialog.js";
+import { AiCard } from "../settings/AiCard.js";
 import { Button } from "../ui/Button.js";
 import "../problem/ProblemForm.css";
 import "./QuestionDialog.css";
@@ -52,15 +53,49 @@ export function GenerateQuestionsDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [provider, setProvider] = useState<QuizProvider | null | undefined>(undefined);
+  const [attempt, setAttempt] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload after the key is saved
+  useEffect(() => {
+    let active = true;
+    void loadProvider()
+      .then((value) => {
+        if (active) setProvider(value);
+      })
+      .catch(() => {
+        if (active) {
+          setProvider(null);
+          setError("Could not read your API key.");
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [loadProvider, attempt]);
+  if (provider === null) {
+    return (
+      <ProblemDialog title="Set up AI questions" onClose={onClose}>
+        <p className="settings-note">
+          Use your Anthropic API key, or add your own questions for free.
+        </p>
+        {error && <p role="alert">{error}</p>}
+        <AiCard
+          onSaved={() => {
+            setError(null);
+            setAttempt((n) => n + 1);
+          }}
+        />
+        <Button variant="ghost" onClick={onClose}>
+          Cancel
+        </Button>
+      </ProblemDialog>
+    );
+  }
   const generate = async () => {
+    if (!provider) return;
     setBusy(true);
     setError(null);
     try {
-      const provider = await loadProvider();
-      if (!provider) {
-        setError("No API key is set. Add one in Settings to use the AI quiz.");
-        return;
-      }
       setDrafts(await provider.generateQuestions({ title, prompt, notes, count }));
       setDiscarded(new Set());
     } catch (cause) {
@@ -99,13 +134,9 @@ export function GenerateQuestionsDialog({
     <ProblemDialog title="Generate questions" onClose={onClose}>
       {drafts === null ? (
         <div className="problem-form">
-          {/*
-            Said before the request, not after. This is the one action in the app that sends
-            the user's writing somewhere else, and it should never be a surprise.
-          */}
           <p className="problem-form__hint">
-            This sends <strong>{title}</strong>'s notes to Anthropic and asks for {count} questions.
-            Roughly a cent. Nothing is saved until you review the drafts.
+            This sends the title, prompt and notes for <strong>{title}</strong> to Anthropic for{" "}
+            {count} questions. API charges may apply. Nothing is saved until you review the drafts.
           </p>
 
           <label className="problem-form__label" htmlFor="generate-count">
@@ -138,7 +169,10 @@ export function GenerateQuestionsDialog({
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
-            <Button disabled={busy} onClick={() => void generate()}>
+            <Button
+              disabled={busy || !provider || !Number.isInteger(count) || count < 1 || count > 10}
+              onClick={() => void generate()}
+            >
               {busy ? "Generating…" : "Generate"}
             </Button>
           </div>

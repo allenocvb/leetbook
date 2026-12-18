@@ -70,7 +70,9 @@ describe("GenerateQuestionsDialog", () => {
    */
   it("warns that notes will be sent before anything is generated", () => {
     renderDialog();
-    expect(screen.getByText(/sends/)).toHaveTextContent(/notes to Anthropic/);
+    expect(screen.getByText(/sends/)).toHaveTextContent(
+      /prompt and notes for URL shortener to Anthropic/,
+    );
   });
 
   it("says nothing has been saved yet while asking", () => {
@@ -130,11 +132,11 @@ describe("GenerateQuestionsDialog", () => {
     expect(summary()).toContain("2 of 2");
   });
 
-  it("points at Settings when no key is set, rather than failing obscurely", async () => {
+  it("offers setup before generation if no key is set", async () => {
     renderDialog({ loadProvider: async () => null });
-    await userEvent.click(screen.getByRole("button", { name: "Generate" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(/No API key is set/);
+    expect(await screen.findByRole("dialog", { name: "Set up AI questions" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Generate" })).toBeNull();
+    expect(screen.getByText(/add your own questions/)).toBeVisible();
   });
 
   it("surfaces a provider failure and leaves the topic untouched", async () => {

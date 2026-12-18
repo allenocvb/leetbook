@@ -60,6 +60,12 @@ function serialized<T>(operation: () => Promise<T>): Promise<T> {
 }
 
 export default defineBackground(() => {
+  browser.runtime.onInstalled.addListener(({ reason }) => {
+    if (reason === "install") void browser.runtime.openOptionsPage();
+  });
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes["leetbook-pairing"]) void serialized(flushQueue);
+  });
   browser.runtime.onMessage.addListener((message: unknown) => {
     const typed = message as { type?: string; payload?: CapturePayload };
     if (typed?.type === "leetbook-capture" && typed.payload) {

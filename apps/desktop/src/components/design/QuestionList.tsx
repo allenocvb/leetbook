@@ -18,15 +18,15 @@ export interface QuestionListProps {
   /** Passed through to generation so questions are grounded in this topic. */
   title?: string;
   prompt?: string;
-  notes?: string;
+  getNotes?: () => string;
 }
 
-export function QuestionList({ topicId, title = "", prompt = "", notes = "" }: QuestionListProps) {
+export function QuestionList({ topicId, title = "", prompt = "", getNotes }: QuestionListProps) {
   const db = useDb();
   const [questions, setQuestions] = useState<DesignQuestion[]>([]);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<DesignQuestion | null>(null);
-  const [generating, setGenerating] = useState(false);
+  const [source, setSource] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setQuestions(await createDesignQuestionsRepo(db).listByTopic(topicId));
@@ -48,8 +48,8 @@ export function QuestionList({ topicId, title = "", prompt = "", notes = "" }: Q
           Quiz questions{questions.length > 0 ? ` (${questions.length})` : ""}
         </h2>
         <span className="question-list__actions">
-          <Button variant="ghost" onClick={() => setGenerating(true)}>
-            Generate with AI
+          <Button variant="ghost" onClick={() => setSource(getNotes?.() ?? "")}>
+            Generate from notes
           </Button>
           <Button variant="ghost" onClick={() => setAdding(true)}>
             + Add question
@@ -97,13 +97,13 @@ export function QuestionList({ topicId, title = "", prompt = "", notes = "" }: Q
           onSaved={() => void refresh()}
         />
       )}
-      {generating && (
+      {source !== null && (
         <GenerateQuestionsDialog
           topicId={topicId}
           title={title}
           prompt={prompt}
-          notes={notes}
-          onClose={() => setGenerating(false)}
+          notes={source}
+          onClose={() => setSource(null)}
           onSaved={() => void refresh()}
         />
       )}

@@ -6,6 +6,7 @@ import "../problem/ProblemForm.css";
 export interface AiCardProps {
   /** Injected in tests; defaults to the real keychain-backed store. */
   store?: ApiKeyStore;
+  onSaved?: () => void;
 }
 
 /**
@@ -15,7 +16,7 @@ export interface AiCardProps {
  * plainly that notes are sent to Anthropic when questions are generated — the rest of the
  * product promises local-first, and this is the one place that stops being literally true.
  */
-export function AiCard({ store }: AiCardProps) {
+export function AiCard({ store, onSaved }: AiCardProps) {
   const [keyStore] = useState<ApiKeyStore>(() => store ?? createApiKeyStore());
   const [stored, setStored] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -24,9 +25,14 @@ export function AiCard({ store }: AiCardProps) {
 
   useEffect(() => {
     let live = true;
-    void keyStore.load().then((key) => {
-      if (live) setStored(key);
-    });
+    void keyStore
+      .load()
+      .then((key) => {
+        if (live) setStored(key);
+      })
+      .catch(() => {
+        if (live) setMessage("Could not read the keychain.");
+      });
     return () => {
       live = false;
     };
@@ -40,6 +46,7 @@ export function AiCard({ store }: AiCardProps) {
       setStored(draft.trim() === "" ? null : draft.trim());
       setDraft("");
       setMessage("Key saved to your keychain.");
+      onSaved?.();
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -54,31 +61,27 @@ export function AiCard({ store }: AiCardProps) {
       await keyStore.clear();
       setStored(null);
       setMessage("Key removed.");
+    } catch {
+      setMessage("Could not remove the key. Try again.");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <section className="settings-card" aria-labelledby="ai-heading">
-      <h2 id="ai-heading">AI quiz</h2>
-
-      <dl className="settings-grid">
-        <dt>Status</dt>
-        <dd>{stored ? "On — a key is set" : "Off — no key set"}</dd>
-        <dt>Key</dt>
-        {/* Only ever a hint. A full key on screen is one screenshot from being leaked. */}
-        <dd className="settings-mono">{stored ? maskKey(stored) : "—"}</dd>
-        <dt>Stored in</dt>
-        <dd>{keyStore.available ? "Your OS keychain" : "Unavailable outside the desktop app"}</dd>
-      </dl>
-
+    <div className="problem-form settings-connection__setup">
+      <p className="settings-note">{stored ? "On — a key is set" : "Off — no key set"}</p>
+      {stored && <span className="settings-note">{maskKey(stored)}</span>}
       <p className="settings-note">
-        Generating questions sends that topic's notes to Anthropic. Nothing is sent while you review
-        — questions are saved and reused offline. Leave the key empty and the app never contacts
-        anyone.
+        Generating questions sends the topic title, prompt and notes to Anthropic. Optional grading
+        sends questions, reference answers and your written answers. API charges may apply.
+        Self-rating works offline.
       </p>
-
+      <p className="settings-note">
+        {keyStore.available
+          ? "Your key is stored in your OS keychain."
+          : "Unavailable outside the desktop app"}
+      </p>
       {keyStore.available && (
         <>
           <label className="problem-form__label" htmlFor="ai-key">
@@ -111,6 +114,6 @@ export function AiCard({ store }: AiCardProps) {
           {message}
         </p>
       )}
-    </section>
+    </div>
   );
 }
