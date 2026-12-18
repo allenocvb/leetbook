@@ -36,7 +36,7 @@ export async function listToday(db: SqlExecutor, now: Date, limit: number) {
   }
   return {
     all,
-    problems: all.filter((row) => include(row.nextReview, "problem" + row.problemId)).sort(byDue),
-    topics: topics.filter((row) => include(row.nextReview, "topic" + row.topicId)).sort(byDue),
+    problems: all.filter((row) => include(row.nextReview, `problem${row.problemId}`)).sort(byDue),
+    topics: topics.filter((row) => include(row.nextReview, `topic${row.topicId}`)).sort(byDue),
   };
 }

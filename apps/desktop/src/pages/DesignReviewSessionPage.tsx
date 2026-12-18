@@ -70,8 +70,13 @@ export function DesignReviewSessionPage({
   const [grading, setGrading] = useState(false);
   const [canGrade, setCanGrade] = useState(false);
 
-  // Whether a key exists at all. No key simply means the button never appears.
+  // Self-rating and multiple choice work without touching the keychain.
+  const needsGrading = revealed && Object.values(written).some((value) => value.trim() !== "");
   useEffect(() => {
+    if (!needsGrading) {
+      setCanGrade(false);
+      return;
+    }
     let live = true;
     void loadProvider()
       .then((provider) => {
@@ -83,7 +88,7 @@ export function DesignReviewSessionPage({
     return () => {
       live = false;
     };
-  }, [loadProvider]);
+  }, [loadProvider, needsGrading]);
 
   useEffect(() => {
     let live = true;
@@ -240,9 +245,17 @@ export function DesignReviewSessionPage({
             <p className="design-topic-header__prompt">{current.prompt}</p>
           )}
           <div className="review-session__meta">
-            <span>last scored {current.lastScore ?? "–"}</span>
-            <span aria-hidden="true">·</span>
-            <span>{current.reviewCount} reps</span>
+            {current.reviewCount === 0 ? (
+              <span>First review</span>
+            ) : (
+              <>
+                <span>Last score {current.lastScore ?? "–"}</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {current.reviewCount} {current.reviewCount === 1 ? "review" : "reviews"}
+                </span>
+              </>
+            )}
           </div>
           <div className="review-session__actions">
             <Button variant="outline" onClick={() => onShowNotes(current.topicId)}>

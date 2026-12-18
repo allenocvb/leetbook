@@ -50,3 +50,16 @@ describe("DueTodayPage", () => {
     expect(onReviewDesign).toHaveBeenCalled();
   });
 });
+
+it("keeps the focus on design when there are no problems", async () => {
+  const db = await makeDb();
+  render(
+    <DbProvider db={db}>
+      <DueTodayPage onOpenProblem={vi.fn()} designDue={1} />
+    </DbProvider>,
+  );
+  expect(await screen.findByText("1 item ready to review")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Review design" })).toBeVisible();
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  expect(screen.queryByText(/caught up/)).toBeNull();
+});

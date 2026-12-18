@@ -126,29 +126,27 @@ Dark status pills:
   `core:window:default` does not cover, so `core:window:allow-start-dragging` must be
   granted. Without it dragging fails silently while resizing still works, because resizing
   is handled by the window manager rather than the permission system.
-- Intro: centered 54px logo, Chewy 46px title, 13.5px tagline, `Le(e)t's Code` primary button,
-  and an 11px mono problem/due count.
-- The intro opens on **every launch**, not just the first. Nothing is persisted about
-  having seen it; the button opens All Problems and it does not reappear until relaunch.
+- Show the intro until the user continues once. Subsequent launches open Today.
 
 ### Sidebar
 
 - Fixed 236px width, `surf2`, 1px `bd` right border, `16px 10px 12px` padding.
 - Header: 22px logo and Chewy 16px name. No version label.
-- Navigation order: All Problems, Due Today, Review Session, System Design, Files & Notes, Settings & Pairing. There is no
-  Capture view: the approval handshake made its setup guide a few lines, and every piece of
-  live state it showed (listener, queue, last capture, pairing) already lives in Settings.
+- Today, Problems, System Design and Files & Notes appear in that order. Settings sits at the bottom.
 - Navigation rows use 7px radius and `7px 9px` padding. Active and hover states use `tint`;
   the active label uses `accTxt`.
 - Show category counts beneath a 10.5px uppercase section label. Clicking a category filters
   the table; clicking it again clears the filter.
-- Footer shows real extension/listener state and port. Do not claim “connected” without evidence.
+- Keep connection details in Settings.
 
 ### Problem table
 
 - Header padding: `26px 34px 0`; Chewy 29px title and 12.5px subtitle.
-- Header actions: 190px search, Filter outline button, and solid `+ New problem`.
-- All Problems and Due Today are tabs with a shared hairline and 2px active underline.
+- Use search, View options and + New problem. The sidebar switches between Today and Problems.
+- Today counts both problem and design reviews. Show scheduled work plus the remaining
+  daily allowance of new items. Hide table controls when there are no problems to review.
+- Start review uses the visible problem list. Design reviews have their own action.
+  A score enables Save and continue. Enter also confirms the preview.
 - Grid columns: `1.7fr .9fr .8fr .8fr .5fr .5fr 1fr .7fr 28px`; 16px gap. The trailing
   28px track is the row action column and is reserved on the header too, so it stays aligned.
 - Columns: Name, Status, Next Review, Last Review, Score, Reps, Category, Difficulty.
@@ -238,8 +236,8 @@ Dark status pills:
 - Review history rows reserve the correct-score column at a fixed width. Each row is its own
   grid and only the latest row carries that button, so an `auto` track collapses to zero
   elsewhere and knocks the score labels out of alignment.
-- Provide a `Log review` action so any problem—not only an already-due problem—can receive a
-  0–5 review.
+- Keep Practice now visible. Place Log review, Edit, Refresh and Delete under More actions.
+  Show the editor before the snapshot and collapse review history initially.
 - `Edit latest review` changes the latest score, its date, and the rep count in one dialog,
   then reschedules from whichever review is now latest. Changing the date may reorder history,
   so it sorts chronologically first. Rep count is an explicit override of the stored count,
@@ -248,11 +246,7 @@ Dark status pills:
   rep count unless explicitly overridden; the row total is wrong whenever the two legitimately
   differ. The dialog states that reps drives both the schedule (`score × 1.5^reps`) and status
   (Mastered needs three).
-- Deleting a problem lives here, not in the table: a table row is a single button that opens
-  notes, so a second control inside it would compete with that contract. The action is a ghost
-  `Delete` that swaps in place for a `Delete for good?` label plus Cancel/Delete, matching the
-  pairing-token regenerate control. Deleting removes the problem and every derived record, then
-  returns to the table.
+- Confirm deletion before removing the problem and its derived records.
 
 Editor:
 
@@ -330,11 +324,12 @@ Editor:
 
 - Content has `28px 34px` padding and a 600px maximum width.
 - Three cards use `bd2`, 9px radius, 18px padding, and 14px gaps.
-- Connection card: truthful connection state, last capture, listener, paired-extension state,
-  Disconnect, and queued count. It also carries the three-step setup guide, shown **only while
-  nothing is paired** — instructions that disappear once they stop being useful. The pairing token is **never displayed**. Showing it invites
-  the copy-paste flow the approval handshake replaced.
-- Scheduling card: the formula, daily new limit, and the longest gap.
+- The daily limit applies to first reviews across both subjects and resets at local midnight.
+  Practice now is always available from an individual item.
+- Show browser setup until the extension reports a connection. Keep diagnostics in Help.
+  Never display a pairing token.
+- Expand optional AI settings on request. Offer key setup during quiz generation and
+  explain what the provider receives before generation or grading.
 - No Data card. Import/export was removed from Settings at the owner's request; the core
   functions (`importNotionCsv`, `exportDatabaseJson`, `exportNotesMarkdown`) remain tested.
 

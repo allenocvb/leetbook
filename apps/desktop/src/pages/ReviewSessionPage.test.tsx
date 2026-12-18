@@ -177,7 +177,11 @@ it("offers the first review before any scheduling record exists", async () => {
     </DbProvider>,
   );
   expect(await screen.findByRole("heading", { name: "Fresh" })).toBeVisible();
-  await userEvent.keyboard("3{Enter}");
+  expect(screen.getByText("First review")).toBeVisible();
+  const save = screen.getByRole("button", { name: "Save and continue" });
+  expect(save).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: /3 Struggled/ }));
+  await userEvent.click(save);
   expect(await screen.findByText("Session complete")).toBeVisible();
   expect(await listDueRows(db, new Date().toISOString())).toEqual([]);
 });

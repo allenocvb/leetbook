@@ -20,7 +20,7 @@ it("shares first reviews across subjects, resets at local midnight and never cap
         {
           slug,
           title: slug,
-          url: "https://leetcode.com/problems/" + slug + "/",
+          url: `https://leetcode.com/problems/${slug}/`,
           tags: [],
           difficulty: "easy",
         },

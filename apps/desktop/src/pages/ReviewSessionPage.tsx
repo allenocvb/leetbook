@@ -139,6 +139,7 @@ export function ReviewSessionPage({ ids, onExit, onShowNotes = () => {} }: Revie
       submitting={submitting}
       error={error}
       pageRef={pageRef}
+      onConfirm={confirm}
       onSelect={select}
       onShowNotes={() => onShowNotes(current.problemId)}
       onExit={onExit}

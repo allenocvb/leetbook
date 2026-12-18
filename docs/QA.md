@@ -367,3 +367,13 @@ AppKit test fixture supplied two file URLs on a private pasteboard to the runnin
 methods. The loose .xyz file and folder arrived in Graphs, the nested directory survived, and
 both stored files matched the originals byte for byte. This simulated the drag source. A physical
 Finder gesture and floating screenshot thumbnail still need manual verification.
+
+## Daily workflow regression checks
+
+- [ ] Relaunch after the intro and verify Today opens directly.
+- [ ] Add a problem and a design topic. Verify the Today count drops after each first review.
+- [ ] Confirm a problem score once by clicking Save and continue and once using Enter.
+- [ ] Check that an empty day hides table controls. Open an item and use Practice now.
+- [ ] Set the new limit to zero. Confirm scheduled reviews remain available.
+- [ ] Open a design review without written answers and check for unexpected keychain prompts.
+- [ ] Confirm notes are immediately editable, history expands, and hiding a diagram preserves edits.

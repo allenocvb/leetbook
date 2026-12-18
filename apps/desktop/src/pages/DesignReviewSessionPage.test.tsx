@@ -195,8 +195,13 @@ describe("DesignReviewSessionPage AI grading", () => {
   }
 
   it("does not offer grading when no key is set", async () => {
-    await sessionWithWrittenQuestion(async () => null);
+    const load = vi.fn(async () => null);
+    await sessionWithWrittenQuestion(load);
+    expect(load).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByRole("textbox"), "Example answer");
+    expect(load).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Show answers" }));
+    expect(load).toHaveBeenCalledOnce();
     expect(screen.queryByRole("button", { name: "Grade my answers" })).not.toBeInTheDocument();
   });
 

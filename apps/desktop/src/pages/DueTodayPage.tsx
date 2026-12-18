@@ -23,17 +23,14 @@ export function DueTodayPage({
   designDue?: number;
   onReviewDesign?: () => void;
 }) {
-  /*
-   * The wrapper is load-bearing. `.problems-page` takes `height: 100%` so its table can
-   * scroll under a sticky header; adding a sibling to a plain block parent would leave both
-   * fighting for the same 100% and clip the table. A flex column gives the banner its
-   * intrinsic height and the page the rest.
-   */
   return (
     <div className="due-today-page">
       <ProblemsPage
         view="due"
-        banner={<DueDesignBanner count={designDue} onReview={onReviewDesign} />}
+        banner={
+          designDue > 0 ? <DueDesignBanner count={designDue} onReview={onReviewDesign} /> : null
+        }
+        designDue={designDue}
         onChanged={onChanged}
         onReview={onReview}
         onOpenProblem={onOpenProblem}

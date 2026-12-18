@@ -16,6 +16,7 @@ export interface ReviewSessionViewProps {
   error: string | null;
   pageRef: RefObject<HTMLDivElement | null>;
   onSelect: (score: PerformanceScore) => void;
+  onConfirm: () => void;
   onShowNotes: () => void;
   onExit: () => void;
 }
@@ -30,6 +31,7 @@ export function ReviewSessionView({
   error,
   pageRef,
   onSelect,
+  onConfirm,
   onShowNotes,
   onExit,
 }: ReviewSessionViewProps) {
@@ -66,9 +68,17 @@ export function ReviewSessionView({
           <div className="review-session__meta">
             <DifficultyText difficulty={current.difficulty} />
             <span aria-hidden="true">·</span>
-            <span>last scored {current.lastScore ?? "–"}</span>
-            <span aria-hidden="true">·</span>
-            <span>{current.reviewCount} reps</span>
+            {current.reviewCount === 0 ? (
+              <span>First review</span>
+            ) : (
+              <>
+                <span>Last score {current.lastScore ?? "–"}</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {current.reviewCount} {current.reviewCount === 1 ? "review" : "reviews"}
+                </span>
+              </>
+            )}
           </div>
           <div className="review-session__actions">
             <ExternalLinkButton className="ui-button ui-button--primary" url={current.url}>
@@ -92,6 +102,9 @@ export function ReviewSessionView({
                 ? `${SCORE_LABELS[selected]} · ${formatDue(previewDueAt)} · Enter to confirm`
                 : "Choose 0–5. Your next review will be previewed before saving."}
             </p>
+            <Button disabled={selected === null || submitting} onClick={onConfirm}>
+              {submitting ? "Saving…" : "Save and continue"}
+            </Button>
             {error && (
               <p className="review-session__error" role="alert">
                 {error}

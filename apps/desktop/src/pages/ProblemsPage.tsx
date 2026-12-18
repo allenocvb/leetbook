@@ -18,6 +18,7 @@ import { useTableRows } from "../hooks/useTableRows.js";
 
 export interface ProblemsPageProps {
   banner?: React.ReactNode;
+  designDue?: number;
   view: ProblemsView;
   onReview?: ((ids: string[]) => void) | undefined;
   onChanged?: (() => void) | undefined;
@@ -37,6 +38,7 @@ function emptyMessage(view: ProblemsView, filtered: boolean, category: string | 
 export function ProblemsPage({
   view,
   banner,
+  designDue = 0,
   onChanged,
   onReview,
   onOpenProblem,
@@ -60,12 +62,16 @@ export function ProblemsPage({
   );
 
   const filtered = query.trim() !== "" || category !== null;
+  const emptyToday = view === "due" && !filtered && rows.length === 0;
+  const total = rows.length + designDue;
   const subtitle = loading
     ? "Loading…"
     : filtered
       ? `${visible.length} of ${rows.length} ${view === "due" ? "due" : "problems"}`
       : view === "due"
-        ? `${rows.length} ${rows.length === 1 ? "problem" : "problems"} ready`
+        ? total
+          ? `${total} ${total === 1 ? "item" : "items"} ready to review`
+          : "You’re caught up."
         : `${rows.length} ${rows.length === 1 ? "problem" : "problems"}`;
 
   const handleSort = (key: SortKey) =>
@@ -88,6 +94,7 @@ export function ProblemsPage({
   return (
     <section className="problems-page" aria-label={view === "due" ? "Today" : "Problems"}>
       <ProblemsHeader
+        emptyToday={emptyToday}
         view={view}
         title={view === "due" ? "Today" : "Problems"}
         subtitle={subtitle}
@@ -119,15 +126,22 @@ export function ProblemsPage({
         }}
       />
 
-      <ProblemTable
-        rows={visible}
-        sort={sort}
-        density={density}
-        emptyMessage={emptyMessage(view, filtered, category)}
-        onSort={handleSort}
-        onOpen={onOpenProblem}
-        onDelete={setDeleting}
-      />
+      {emptyToday ? (
+        !loading &&
+        !banner && (
+          <div className="today-empty">Add a problem or choose Practice now from your notes.</div>
+        )
+      ) : (
+        <ProblemTable
+          rows={visible}
+          sort={sort}
+          density={density}
+          emptyMessage={emptyMessage(view, filtered, category)}
+          onSort={handleSort}
+          onOpen={onOpenProblem}
+          onDelete={setDeleting}
+        />
+      )}
 
       {deleting && (
         <DeleteProblemDialog
