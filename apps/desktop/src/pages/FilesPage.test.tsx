@@ -2,7 +2,7 @@ import { createFilesRepo, type SqlExecutor } from "@leetbook/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DbProvider } from "../db/DbContext.js";
 import { importDroppedFiles, importLibrarySources, openLibraryFile } from "../files/library.js";
 import { makeDb } from "../test-utils.js";
@@ -16,6 +16,9 @@ vi.mock("../files/library.js", async (original) => ({
   openLibraryFile: vi.fn().mockResolvedValue(undefined),
 }));
 beforeEach(() => vi.clearAllMocks());
+afterEach(() => {
+  Reflect.deleteProperty(document, "elementFromPoint");
+});
 
 async function renderPage(seed?: (db: SqlExecutor) => Promise<void>) {
   const db = await makeDb();
@@ -93,6 +96,13 @@ it("creates a folder, opens it and walks back with the breadcrumb", async () => 
   expect(await screen.findByText("root.pdf")).toBeInTheDocument();
 });
 
+function startMove(name: string, target: Element) {
+  // jsdom has no layout or hit testing. A zero-height target defaults to its middle.
+  Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => target });
+  fireEvent.mouseDown(screen.getByText(name), { clientY: 100 });
+  fireEvent.mouseMove(window, { clientY: 30 });
+}
+
 it("reorders rows by dragging and remembers the order", async () => {
   const db = await renderPage(async (db) => {
     await addFile(db, "a", "a.pdf");
@@ -102,11 +112,9 @@ it("reorders rows by dragging and remembers the order", async () => {
   await screen.findByText("a.pdf");
   expect(names()).toEqual(["c.pdf", "b.pdf", "a.pdf"]);
 
-  const rowOf = (name: string) => screen.getByText(name).closest("tr") as HTMLElement;
-  fireEvent.dragStart(rowOf("a.pdf"), { dataTransfer: { setData: vi.fn() } });
-  // jsdom rows have no height, so the pointer reads as mid-row: a file lands after c.pdf.
-  fireEvent.dragOver(rowOf("c.pdf"));
-  fireEvent.drop(rowOf("c.pdf"));
+  startMove("a.pdf", screen.getByText("c.pdf"));
+  expect(screen.getByText("c.pdf").closest("tr")).toHaveAttribute("data-drop", "after");
+  fireEvent.mouseUp(window, { clientY: 30 });
 
   await waitFor(() => expect(names()).toEqual(["c.pdf", "a.pdf", "b.pdf"]));
   expect((await createFilesRepo(db).list()).map((file) => file.id)).toEqual(["c", "a", "b"]);
@@ -118,12 +126,9 @@ it("drags a file into a folder", async () => {
     await addFile(db, "a", "a.pdf");
   });
   await screen.findByText("a.pdf");
-  fireEvent.dragStart(screen.getByText("a.pdf").closest("tr") as HTMLElement, {
-    dataTransfer: { setData: vi.fn() },
-  });
-  const folderRow = screen.getByText("Trees").closest("tr") as HTMLElement;
-  fireEvent.dragOver(folderRow);
-  fireEvent.drop(folderRow);
+  startMove("a.pdf", screen.getByText("Trees"));
+  expect(screen.getByText("Trees").closest("tr")).toHaveAttribute("data-drop", "into");
+  fireEvent.mouseUp(window, { clientY: 30 });
 
   await waitFor(() => expect(screen.queryByText("a.pdf")).not.toBeInTheDocument());
   expect((await createFilesRepo(db).list())[0]?.folderId).toBe("f");
@@ -177,4 +182,45 @@ it("saves a dropped screenshot thumbnail (a browser File) into the open folder",
     dataTransfer: { files: [screenshot], types: ["Files"] },
   });
   await waitFor(() => expect(importDroppedFiles).toHaveBeenCalledWith(db, [screenshot], null));
+});
+
+it("cancels on Escape and moves a nested folder back via All files", async () => {
+  const db = await renderPage(async (db) => {
+    const repo = createFilesRepo(db);
+    await repo.addFolder({ id: "p", name: "Parent", parentId: null, createdAt: "t" });
+    await repo.addFolder({ id: "c", name: "Child", parentId: null, createdAt: "t" });
+  });
+  await screen.findByText("Parent");
+  startMove("Child", screen.getByText("Parent"));
+  fireEvent.keyDown(window, { key: "Escape" });
+  fireEvent.mouseUp(window);
+  expect(screen.getByText("Parent").closest("tr")).not.toHaveAttribute("data-drop");
+  expect((await createFilesRepo(db).listFolders()).every((f) => !f.parentId)).toBe(true);
+  startMove("Child", screen.getByText("Parent"));
+  fireEvent.mouseUp(window);
+  await waitFor(() => expect(screen.queryByText("Child")).toBeNull());
+  fireEvent.doubleClick(screen.getByText("Parent"));
+  startMove("Child", screen.getByText("All files"));
+  fireEvent.mouseUp(window);
+  await waitFor(() => expect(screen.queryByText("Child")).toBeNull());
+  expect((await createFilesRepo(db).listFolders()).every((f) => !f.parentId)).toBe(true);
+});
+
+it("queues consecutive file drops and preserves folder and root targets", async () => {
+  const db = await renderPage((db) =>
+    createFilesRepo(db).addFolder({ id: "p", name: "Parent", parentId: null, createdAt: "t" }),
+  );
+  const folder = await screen.findByText("Parent");
+  const files = [new File(["x"], "unusual.xyz"), new File([], "README")];
+  const dataTransfer = { types: ["Files"], files };
+  vi.mocked(importDroppedFiles).mockResolvedValueOnce(["Could not read README"]);
+  fireEvent.dragOver(folder, { dataTransfer });
+  expect(folder.closest("tr")).toHaveAttribute("data-drop", "into");
+  fireEvent.drop(folder, { dataTransfer });
+  fireEvent.doubleClick(folder);
+  fireEvent.drop(screen.getByText("All files"), { dataTransfer });
+  await waitFor(() => expect(importDroppedFiles).toHaveBeenCalledTimes(2));
+  expect(importDroppedFiles).toHaveBeenNthCalledWith(1, db, files, "p");
+  expect(importDroppedFiles).toHaveBeenNthCalledWith(2, db, files, null);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not read README");
 });

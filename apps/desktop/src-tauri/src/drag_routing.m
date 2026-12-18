@@ -20,9 +20,12 @@ static IMP webkitEnter, webkitUpdate, webkitPerform, webkitExit;
 static BOOL forTauri(id<NSDraggingInfo> info) {
     if (info.draggingSource != nil) return NO;  // started inside this app
     NSPasteboard *board = info.draggingPasteboard;
-    return [board availableTypeFromArray:@[ NSPasteboardTypeFileURL ]] != nil &&
-        [board canReadObjectForClasses:@[ NSURL.class ]
-                               options:@{ NSPasteboardURLReadingFileURLsOnlyKey: @YES }];
+    // Match the path representation that Wry actually reads in collect_paths.
+    // Other providers may only offer WebKit a file promise.
+    #pragma clang diagnostic push
+    #pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    return [board availableTypeFromArray:@[ NSFilenamesPboardType ]] != nil;
+    #pragma clang diagnostic pop
 }
 
 static NSDragOperation entered(NSView *view, SEL selector, id<NSDraggingInfo> info) {
@@ -53,14 +56,18 @@ static IMP replace(Class cls, SEL selector, IMP replacement) {
 }
 
 /// Returns 1 when installed, 0 when Wry's view class could not be found.
-int leetbook_install_drag_routing(void) {
+int leetbook_install_drag_routing(void *view) {
     static int installed = 0;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         // Patch Wry's subclass only; WKWebView itself stays untouched.
-        Class wry = NSClassFromString(@"WryWebView");
+        // objc2 generates a runtime class name. Resolve it from the live instance.
+        Class wry = object_getClass((__bridge id)view);
+        Class webkit = NSClassFromString(@"WKWebView");
+        // Skip any KVO-generated subclasses above Wry.
+        if (!webkit) return;
+        while (wry && class_getSuperclass(wry) != webkit) wry = class_getSuperclass(wry);
         if (!wry) return;
-        Class webkit = class_getSuperclass(wry);
         webkitEnter = class_getMethodImplementation(webkit, @selector(draggingEntered:));
         webkitUpdate = class_getMethodImplementation(webkit, @selector(draggingUpdated:));
         webkitPerform = class_getMethodImplementation(webkit, @selector(performDragOperation:));

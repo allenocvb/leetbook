@@ -71,3 +71,33 @@ it("keeps AppKit points unchanged on Retina Macs", async () => {
   );
   expect(drop).toHaveBeenCalledWith(["/tmp/real.png"], { x: 150, y: 200 });
 });
+
+it("tracks the native drop target and clears it on leave and drop", async () => {
+  let native: ((event: { payload: unknown }) => void) | undefined;
+  subscribe.mockImplementation((callback) => {
+    native = callback;
+    return Promise.resolve(() => {});
+  });
+  const element = document.createElement("section");
+  vi.spyOn(element, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 600, 500));
+  const folder = document.createElement("tr");
+  const hover = vi.fn();
+  const drop = vi.fn();
+  Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => folder });
+  try {
+    renderHook(() => useFileDrop({ current: element }, drop, vi.fn(), hover));
+    const position = { x: 180, y: 150 };
+    act(() => native?.({ payload: { type: "over", position } }));
+    expect(hover).toHaveBeenLastCalledWith(folder);
+    act(() => native?.({ payload: { type: "leave" } }));
+    expect(hover).toHaveBeenLastCalledWith(null);
+    act(() => native?.({ payload: { type: "enter", position } }));
+    act(() =>
+      native?.({ payload: { type: "drop", position, paths: ["/tmp/Samples", "/tmp/file.xyz"] } }),
+    );
+    expect(hover).toHaveBeenLastCalledWith(null);
+    expect(drop).toHaveBeenCalledWith(["/tmp/Samples", "/tmp/file.xyz"], position);
+  } finally {
+    Reflect.deleteProperty(document, "elementFromPoint");
+  }
+});

@@ -1,6 +1,7 @@
 import type { LibraryFile, LibraryFolder } from "@leetbook/core";
+import type { MouseEvent } from "react";
 import { fileKind, fileSize } from "../../files/library.js";
-import type { DropZone } from "../../files/rowDrop.js";
+import type { Landing } from "../../files/rowDrop.js";
 import type { LibraryItem } from "../../files/useFileLibrary.js";
 import { LibraryRow } from "./LibraryRow.js";
 import { NewFolderRow } from "./NewFolderRow.js";
@@ -18,8 +19,8 @@ export interface FilesTableProps {
   onOpenFolder: (folder: LibraryFolder) => void;
   onCreateFolder: (name: string) => void;
   onCancelFolder: () => void;
-  onDragChange: (item: LibraryItem | null) => void;
-  onDrop: (target: LibraryItem, zone: DropZone) => void;
+  onPress: (event: MouseEvent<HTMLTableRowElement>, item: LibraryItem) => void;
+  landing: Landing | null;
   onKeyMove: (item: LibraryItem, direction: "up" | "down" | "out") => void;
   onDelete: (item: LibraryItem) => void;
 }
@@ -33,9 +34,8 @@ export function FilesTable(props: FilesTableProps) {
     item,
     dragged,
     movable: !filtered,
-    onDragStart: () => props.onDragChange(item),
-    onDragEnd: () => props.onDragChange(null),
-    onDrop: (zone: DropZone) => props.onDrop(item, zone),
+    onPress: (event: MouseEvent<HTMLTableRowElement>) => props.onPress(event, item),
+    zone: props.landing?.id === item.id ? props.landing.zone : undefined,
     onKeyMove: (direction: "up" | "down" | "out") => props.onKeyMove(item, direction),
     onDelete: () => props.onDelete(item),
   });

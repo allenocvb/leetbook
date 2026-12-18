@@ -397,3 +397,5 @@ docs must say so plainly rather than keeping a promise that has quietly stopped 
       be dragged and screenshot thumbnails drop like Safari; delete library files and folders.
 - [x] 17.7 Move note images with a mouse-driven drag (drop line, edge scroll, Esc cancels) that
       does not depend on the webview's native drag and drop.
+- [x] 17.8 Make Files row moves independent of native drag events, preview placement, and
+      accept files and folders directly on destinations with queued imports.

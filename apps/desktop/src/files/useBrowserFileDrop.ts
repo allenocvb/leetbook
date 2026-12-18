@@ -7,11 +7,12 @@ import { type RefObject, useEffect, useRef, useState } from "react";
  */
 export function useBrowserFileDrop(
   target: RefObject<HTMLElement | null>,
-  onDrop: (files: File[]) => void,
+  onDrop: (files: File[], element: Element) => void,
+  onHover: (element: Element | null) => void,
 ): boolean {
   const [dragging, setDragging] = useState(false);
-  const callback = useRef(onDrop);
-  callback.current = onDrop;
+  const callback = useRef({ onDrop, onHover });
+  callback.current = { onDrop, onHover };
   useEffect(() => {
     const element = target.current;
     if (!element) return;
@@ -20,16 +21,21 @@ export function useBrowserFileDrop(
       if (!carriesFiles(event)) return;
       event.preventDefault();
       setDragging(true);
+      callback.current.onHover(event.target as Element);
     };
     const leave = (event: DragEvent) => {
-      if (!element.contains(event.relatedTarget as Node | null)) setDragging(false);
+      if (!element.contains(event.relatedTarget as Node | null)) {
+        setDragging(false);
+        callback.current.onHover(null);
+      }
     };
     const drop = (event: DragEvent) => {
       setDragging(false);
+      callback.current.onHover(null);
       const files = Array.from(event.dataTransfer?.files ?? []);
       if (!files.length) return;
       event.preventDefault();
-      callback.current(files);
+      callback.current.onDrop(files, event.target as Element);
     };
     element.addEventListener("dragover", over);
     element.addEventListener("dragleave", leave);

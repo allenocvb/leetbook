@@ -6,11 +6,12 @@ import { FilesTable } from "../components/files/FilesTable.js";
 import { useDb } from "../db/DbContext.js";
 import { deleteLibraryItem, openLibraryFile } from "../files/library.js";
 import { placeBefore, siblingIds, stepBefore } from "../files/librarySiblings.js";
-import type { DropZone } from "../files/rowDrop.js";
+import { folderAt, type Landing } from "../files/rowDrop.js";
 import { useBrowserFileDrop } from "../files/useBrowserFileDrop.js";
 import { useFileDrop } from "../files/useFileDrop.js";
 import { type LibraryItem, useFileLibrary } from "../files/useFileLibrary.js";
 import { useLibraryUpload } from "../files/useLibraryUpload.js";
+import { useRowMove } from "../files/useRowMove.js";
 import "../components/table/ProblemsPage.css";
 import "./FilesPage.css";
 
@@ -21,14 +22,26 @@ export function FilesPage() {
   const [folderId, setFolderId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [creatingFolder, setCreatingFolder] = useState(false);
-  const [dragged, setDragged] = useState<LibraryItem | null>(null);
+  const [hover, setHover] = useState<Landing | null>(null);
   const library = useFileLibrary(db, setError);
   const { files, folders } = library;
 
   const { busy, upload, choose } = useLibraryUpload(db, folderId, library.reload, setError);
-  const nativeDragging = useFileDrop(target, (paths) => void upload(paths), setError);
-  // Screenshot thumbnails and other file promises arrive as browser Files, not paths.
-  const browserDragging = useBrowserFileDrop(target, (dropped) => void upload(dropped));
+  const hoverFolder = (element: Element | null) => {
+    const next = folderAt(element);
+    setHover((previous) => (previous?.id === next?.id ? previous : next));
+  };
+  const save = (sources: string[] | File[], element: Element | null) => {
+    const destination = folderAt(element);
+    void upload(sources, destination ? destination.id : folderId);
+  };
+  const nativeDragging = useFileDrop(
+    target,
+    (paths, point) => save(paths, document.elementFromPoint(point.x, point.y)),
+    setError,
+    hoverFolder,
+  );
+  const browserDragging = useBrowserFileDrop(target, save, hoverFolder);
   const dragging = nativeDragging || browserDragging;
   const openFile = (file: LibraryFile) => {
     setError("");
@@ -51,15 +64,14 @@ export function FilesPage() {
     if (item) folderCounts.set(item, (folderCounts.get(item) ?? 0) + 1);
   }
 
-  const dropOnRow = (target: LibraryItem, zone: DropZone) => {
-    if (!dragged) return;
-    if (zone === "into") void library.moveInto(dragged, target.id);
-    else {
-      const ids = siblingIds(dragged, folderId, files, folders);
-      void library.reorder(dragged, folderId, placeBefore(ids, dragged, target.id, zone));
+  const { move, press } = useRowMove((item, { zone, id }) => {
+    if (zone === "into") void library.moveInto(item, id);
+    else if (id) {
+      const ids = siblingIds(item, folderId, files, folders);
+      void library.reorder(item, folderId, placeBefore(ids, item, id, zone));
     }
-    setDragged(null);
-  };
+  });
+  const landing = dragging ? hover : (move?.landing ?? null);
   const keyMove = (item: LibraryItem, direction: "up" | "down" | "out") => {
     if (direction === "out") {
       if (folderId !== null) void library.moveInto(item, parentOfCurrent);
@@ -75,6 +87,7 @@ export function FilesPage() {
       className={`problems-page files-page${dragging ? " files-page--dragging" : ""}`}
       aria-label="Files & Notes"
       aria-busy={busy}
+      data-moving={!!move || undefined}
     >
       <FilesPageHeader
         query={query}
@@ -87,14 +100,10 @@ export function FilesPage() {
       >
         <FilesBreadcrumbs
           trail={trail}
-          dragged={dragged}
+          over={landing?.id}
           onOpen={(id) => {
             setQuery("");
             setFolderId(id);
-          }}
-          onDropItem={(id) => {
-            if (dragged) void library.moveInto(dragged, id);
-            setDragged(null);
           }}
         />
       </FilesPageHeader>
@@ -105,7 +114,9 @@ export function FilesPage() {
         loading={library.loading}
         filtered={!!search}
         creatingFolder={creatingFolder}
-        dragged={dragged}
+        dragged={move?.item ?? null}
+        landing={landing}
+        onPress={press}
         onOpen={openFile}
         onOpenFolder={(folder) => {
           setQuery("");
@@ -116,8 +127,6 @@ export function FilesPage() {
           void library.createFolder(name, folderId);
         }}
         onCancelFolder={() => setCreatingFolder(false)}
-        onDragChange={setDragged}
-        onDrop={dropOnRow}
         onKeyMove={keyMove}
         onDelete={(item) => {
           setError("");
@@ -128,10 +137,12 @@ export function FilesPage() {
       />
       <div className="files-page__footer" role="status">
         {dragging
-          ? "Drop to save a copy"
-          : busy
-            ? "Saving files locally…"
-            : `${files.length} ${files.length === 1 ? "file" : "files"} · Drag rows to reorder or into folders · Originals stay where they are`}
+          ? `Drop to save a copy in ${hover?.name ?? trail.at(-1)?.name ?? "All files"}`
+          : move
+            ? "Drop on a folder or a breadcrumb to move · Drop between rows to reorder · Esc cancels"
+            : busy
+              ? "Saving files locally…"
+              : `${files.length} ${files.length === 1 ? "file" : "files"} · ${search ? "Clear search to move items" : "Drag rows to organize · ⌥↑/↓ to reorder"}`}
       </div>
     </section>
   );

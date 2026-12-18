@@ -12,10 +12,11 @@ export function useFileDrop(
   target: RefObject<HTMLElement | null>,
   onDrop: (paths: string[], point: { x: number; y: number }) => void,
   onError: (message: string) => void,
+  onHover?: (element: Element | null) => void,
 ) {
   const [dragging, setDragging] = useState(false);
-  const callbacks = useRef({ onDrop, onError });
-  callbacks.current = { onDrop, onError };
+  const callbacks = useRef({ onDrop, onError, onHover });
+  callbacks.current = { onDrop, onError, onHover };
   useEffect(() => {
     if (!isTauri()) return;
     let disposed = false;
@@ -28,6 +29,7 @@ export function useFileDrop(
       if (disposed) return;
       if (payload.type === "leave") {
         setDragging(false);
+        callbacks.current.onHover?.(null);
         return;
       }
       if (!payload.position) return;
@@ -41,7 +43,9 @@ export function useFileDrop(
         point.x <= bounds.right &&
         point.y >= bounds.top &&
         point.y <= bounds.bottom;
-      setDragging(inside && ["enter", "over"].includes(payload.type));
+      const hovering = inside && ["enter", "over"].includes(payload.type);
+      setDragging(hovering);
+      callbacks.current.onHover?.(hovering ? document.elementFromPoint(point.x, point.y) : null);
       if (inside && payload.type === "drop" && payload.paths?.length)
         callbacks.current.onDrop(payload.paths, point);
     };

@@ -115,6 +115,7 @@ export async function importDroppedFiles(
   for (const file of files) {
     const id = crypto.randomUUID();
     try {
+      if (file.size > 100 * 1024 * 1024) throw new Error("Choose a file up to 100 MB");
       const bytes = await readBytes(file);
       const saved = await invoke<{ name: string; size: number }>("save_library_bytes", bytes, {
         headers: { "x-library-id": id, "x-library-name": encodeURIComponent(file.name) },

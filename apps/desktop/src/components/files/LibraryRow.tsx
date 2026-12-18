@@ -1,5 +1,5 @@
-import { type DragEvent, type KeyboardEvent, type ReactNode, useState } from "react";
-import { type DropZone, dropZone, LIBRARY_DRAG_TYPE } from "../../files/rowDrop.js";
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useState } from "react";
+import type { DropZone } from "../../files/rowDrop.js";
 import type { LibraryItem } from "../../files/useFileLibrary.js";
 import { Button } from "../ui/Button.js";
 import { FileIcon, FolderIcon } from "./LibraryIcons.js";
@@ -14,9 +14,8 @@ export interface LibraryRowProps {
   /** False while searching: a filtered list has no meaningful order to change. */
   movable: boolean;
   onOpen: () => void;
-  onDragStart: () => void;
-  onDragEnd: () => void;
-  onDrop: (zone: DropZone) => void;
+  onPress: (event: MouseEvent<HTMLTableRowElement>) => void;
+  zone?: DropZone | undefined;
   /** Keyboard moves: Alt+↑/↓ reorder, Alt+← moves out to the parent folder. */
   onKeyMove: (direction: "up" | "down" | "out") => void;
   onDelete: () => void;
@@ -30,15 +29,8 @@ const KEY_MOVES: Record<string, "up" | "down" | "out"> = {
 
 export function LibraryRow(props: LibraryRowProps) {
   const { item, name, details, dragged, movable } = props;
-  const [zone, setZone] = useState<DropZone | null>(null);
+  const { zone } = props;
   const [confirming, setConfirming] = useState(false);
-
-  const zoneFor = (event: DragEvent<HTMLTableRowElement>) => {
-    if (!dragged || !movable) return null;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const fraction = bounds.height ? (event.clientY - bounds.top) / bounds.height : 0.5;
-    return dropZone(item, dragged, fraction);
-  };
 
   const keyMove = (event: KeyboardEvent<HTMLTableRowElement>) => {
     if ((event.key === "Delete" || event.key === "Backspace") && !confirming) {
@@ -55,37 +47,37 @@ export function LibraryRow(props: LibraryRowProps) {
   const icon: ReactNode = item.kind === "folder" ? <FolderIcon /> : <FileIcon />;
   return (
     <tr
-      draggable={movable}
+      data-row={item.kind}
+      data-id={item.id}
+      data-name={name}
+      data-folder={item.kind === "folder" ? item.id : undefined}
+      data-movable={movable || undefined}
       data-drop={zone ?? undefined}
       data-dragging={dragged?.id === item.id || undefined}
       className="files-table__row"
       onDoubleClick={props.onOpen}
       onKeyDown={keyMove}
-      onDragStart={(event) => {
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData(LIBRARY_DRAG_TYPE, item.id);
-        props.onDragStart();
-      }}
-      onDragEnd={() => {
-        setZone(null);
-        props.onDragEnd();
-      }}
-      onDragOver={(event) => {
-        const next = zoneFor(event);
-        if (next) event.preventDefault();
-        if (next !== zone) setZone(next);
-      }}
-      onDragLeave={() => setZone(null)}
-      onDrop={(event) => {
-        const next = zoneFor(event);
-        setZone(null);
-        if (!next) return;
-        event.preventDefault();
-        props.onDrop(next);
-      }}
+      onMouseDown={movable && !confirming ? props.onPress : undefined}
     >
       <td>
         <span className="files-table__name" data-kind={item.kind}>
+          {movable && (
+            <svg
+              className="files-table__grip"
+              aria-hidden="true"
+              width="10"
+              height="16"
+              viewBox="0 0 10 16"
+              fill="currentColor"
+            >
+              {[3, 8, 13].map((y) => (
+                <g key={y}>
+                  <circle cx="2" cy={y} r="1.4" />
+                  <circle cx="8" cy={y} r="1.4" />
+                </g>
+              ))}
+            </svg>
+          )}
           {icon}
           <span title={name}>{name}</span>
         </span>

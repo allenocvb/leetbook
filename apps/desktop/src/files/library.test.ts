@@ -113,3 +113,11 @@ it("deletes a folder's rows and every stored copy inside it", async () => {
   expect(invoke).toHaveBeenLastCalledWith("remove_library_file", { id: "b", name: "b.pdf" });
   expect(await repo.list()).toEqual([]);
 });
+
+it("rejects oversized browser files before reading their bytes", async () => {
+  const db = await makeDb();
+  const file = new File([], "huge.zip");
+  Object.defineProperty(file, "size", { value: 100 * 1024 * 1024 + 1 });
+  expect(await importDroppedFiles(db, [file], null)).toEqual([expect.stringContaining("100 MB")]);
+  expect(invoke).not.toHaveBeenCalled();
+});

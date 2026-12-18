@@ -1,13 +1,22 @@
-//! Sends drags that started in the app, and file promises such as the Cmd-Shift-4 floating
-//! thumbnail, to WebKit instead of Tauri's path-only drop handler. See `drag_routing.m`.
+//! Keep Finder paths with Tauri and let WebKit receive in-page drags and file promises.
+use tauri::Manager;
 
 unsafe extern "C" {
-    fn leetbook_install_drag_routing() -> i32;
+    fn leetbook_install_drag_routing(view: *mut std::ffi::c_void) -> i32;
 }
 
-pub fn install() {
-    // Safe: the Objective-C side only swaps method implementations, once, on the main thread.
-    if unsafe { leetbook_install_drag_routing() } == 0 {
-        eprintln!("drag routing not installed: WryWebView class not found");
+pub fn install(app: &tauri::App) {
+    let Some(window) = app.get_webview_window("main") else {
+        eprintln!("drag routing not installed: missing main window");
+        return;
+    };
+    if let Err(error) = window.with_webview(|webview| {
+        // Safety: with_webview provides the live WKWebView on the main thread.
+        // The installer uses the pointer synchronously and retains only method implementations.
+        if unsafe { leetbook_install_drag_routing(webview.inner()) } == 0 {
+            eprintln!("drag routing not installed: unexpected webview class");
+        }
+    }) {
+        eprintln!("drag routing not installed: {error}");
     }
 }

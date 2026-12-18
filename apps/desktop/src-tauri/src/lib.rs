@@ -30,7 +30,7 @@ pub fn run() {
         ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
-            drag_routing::install();
+            drag_routing::install(app);
             if let Err(error) = capture_server::start(app.handle().clone()) {
                 // Port taken (e.g. second instance): the app still works, capture doesn't.
                 eprintln!("capture server failed to start: {error}");

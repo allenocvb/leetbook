@@ -18,7 +18,7 @@ export function FilesPageHeader(props: {
         <div className="problems-header__copy">
           <h1>Files & Notes</h1>
           <div className="problems-header__subtitle">
-            Your reference shelf, saved on this device.
+            Drop files or folders here to save a local copy.
           </div>
         </div>
         <div className="problems-header__actions">
@@ -44,9 +44,7 @@ export function FilesPageHeader(props: {
       </div>
       <div className="files-page__toolbar">
         {props.children}
-        <p className="files-page__hint">
-          Drop files or folders here · Double-click to open · ⌥↑/↓ reorders · Up to 100 MB per file
-        </p>
+        <p className="files-page__hint">Double-click to open · Up to 100 MB per file</p>
       </div>
       {props.error && (
         <p className="files-page__error" role="alert">

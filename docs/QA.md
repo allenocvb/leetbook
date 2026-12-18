@@ -358,3 +358,12 @@ onto `All files` to move it back up.
 WebKitGTK reproduced the dropped Enter by ending a composition just before it. On a Mac, turn
 on inline predictive text (Keyboard settings), type `for i in range(3):` in a code block while a
 grey suggestion shows, press Enter: the line must break with the caret indented.
+
+### Files drag and drop (17.8)
+
+In an isolated macOS debug library at 1280×820, dragging a PDF into Graphs, moving it back
+via All files, changing row order and relaunching preserved the expected contents. A temporary
+AppKit test fixture supplied two file URLs on a private pasteboard to the running webview's drag
+methods. The loose .xyz file and folder arrived in Graphs, the nested directory survived, and
+both stored files matched the originals byte for byte. This simulated the drag source. A physical
+Finder gesture and floating screenshot thumbnail still need manual verification.
