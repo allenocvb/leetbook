@@ -405,4 +405,4 @@ docs must say so plainly rather than keeping a promise that has quietly stopped 
 - [x] 18.1 Share a local-day allowance for first reviews across problems and design topics.
 - [x] 18.2 Start sessions from Today, offer direct practice and streamline navigation.
 - [x] 18.3 Simplify Settings, extension setup and optional AI use.
-- [ ] 18.4 Put writing first on notes pages.
+- [x] 18.4 Put writing first on notes pages.

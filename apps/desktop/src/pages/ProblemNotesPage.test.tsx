@@ -54,7 +54,7 @@ describe("ProblemNotesPage", () => {
     expect(screen.getByText("Easy")).toBeInTheDocument();
     expect(screen.getByText("Array")).toHaveClass("problem-notes-header__chip");
     expect(screen.getByText("Hash Table")).toHaveClass("problem-notes-header__chip");
-    expect(screen.getByText("Jul 1, 2026 · scored 4 · 1 reps")).toBeInTheDocument();
+    expect(screen.getByText("Jul 1, 2026 · scored 4 · 1 rep")).toBeInTheDocument();
     expect(screen.getByText("Next review").nextElementSibling).toHaveClass(
       "problem-notes-header__next",
     );
@@ -62,8 +62,14 @@ describe("ProblemNotesPage", () => {
     expect(screen.getByRole("button", { name: /Open on LeetCode/ })).toHaveClass(
       "ui-button--outline",
     );
+    expect(screen.queryByRole("button", { name: "Edit problem" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     expect(screen.getByRole("button", { name: "Edit problem" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Log review" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("button", { name: "Edit problem" })).toBeNull();
+    expect(screen.queryByText("Hesitant")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Review history/ }));
     expect(screen.getByRole("heading", { name: "Review history" })).toBeInTheDocument();
     expect(screen.getByText("1 review")).toBeInTheDocument();
     expect(screen.getByText("Hesitant")).toBeInTheDocument();
@@ -86,10 +92,12 @@ describe("ProblemNotesPage", () => {
       expect(screen.getByRole("heading", { name: "Valid Anagram" })).toBeInTheDocument(),
     );
     expect(screen.getByText("Not reviewed yet")).toBeInTheDocument();
-    expect(screen.getByText("No reviews logged yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Review history/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit latest review" })).not.toBeInTheDocument();
     expect(await createSchedulingRepo(db).get(problem.id)).toBeNull();
 
+    if (!screen.queryByRole("button", { name: "Log review" }))
+      await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     await userEvent.click(screen.getByRole("button", { name: "Log review" }));
     const dialog = screen.getByRole("dialog", { name: "Log review" });
     const submit = within(dialog).getByRole("button", { name: "Log review" });
@@ -110,7 +118,7 @@ describe("ProblemNotesPage", () => {
     expect(reviews[0]?.score).toBe(5);
     expect(scheduling?.reviewCount).toBe(1);
     expect(scheduling?.lastReviewedAt).toBe(reviews[0]?.reviewedAt);
-    expect(screen.getByText(/scored 5 · 1 reps/)).toBeInTheDocument();
+    expect(screen.getByText(/scored 5 · 1 rep/)).toBeInTheDocument();
     expect(screen.getByText("Next review").nextElementSibling).toHaveTextContent(/in \d+ days/);
   });
 
@@ -119,6 +127,7 @@ describe("ProblemNotesPage", () => {
     const reviewsBefore = await createReviewsRepo(db).listByProblem(problem.id);
     const schedulingBefore = await createSchedulingRepo(db).get(problem.id);
 
+    await userEvent.click(screen.getByRole("button", { name: /Review history/ }));
     await userEvent.click(screen.getByRole("button", { name: "Edit latest review" }));
     const dialog = screen.getByRole("dialog", { name: "Edit latest review" });
     expect(within(dialog).getByRole("button", { name: "4 Hesitant" })).toHaveAttribute(
@@ -138,13 +147,14 @@ describe("ProblemNotesPage", () => {
     expect(reviewsAfter[0]).toMatchObject({ id: reviewsBefore[0]?.id, score: 0 });
     expect(schedulingAfter?.reviewCount).toBe(1);
     expect(schedulingAfter?.dueAt).not.toBe(schedulingBefore?.dueAt);
-    expect(screen.getByText(/scored 0 · 1 reps/)).toBeInTheDocument();
+    expect(screen.getByText(/scored 0 · 1 rep/)).toBeInTheDocument();
     expect(screen.getByText("Blackout")).toBeInTheDocument();
   });
 
   it("edits the latest review's date and rep count, not just its score", async () => {
     const { db, problem } = await setup();
 
+    await userEvent.click(screen.getByRole("button", { name: /Review history/ }));
     await userEvent.click(screen.getByRole("button", { name: "Edit latest review" }));
     const dialog = screen.getByRole("dialog", { name: "Edit latest review" });
 
@@ -192,6 +202,8 @@ describe("ProblemNotesPage", () => {
     const reviewsBefore = await createReviewsRepo(db).listByProblem(problem.id);
     const noteBefore = await createNotesRepo(db).get(problem.id);
 
+    if (!screen.queryByRole("button", { name: "Edit problem" }))
+      await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     await userEvent.click(screen.getByRole("button", { name: "Edit problem" }));
     expect(screen.getByRole("dialog", { name: "Edit problem" })).toBeInTheDocument();
 
@@ -268,6 +280,8 @@ describe("ProblemNotesPage", () => {
     );
     expect(screen.queryByText("Jul 10, 2026 · scored 5 · 2 reps")).not.toBeInTheDocument();
 
+    if (!screen.queryByRole("button", { name: "Refresh problem" }))
+      await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     await userEvent.click(screen.getByRole("button", { name: "Refresh problem" }));
 
     expect(await screen.findByText("Jul 10, 2026 · scored 5 · 2 reps")).toBeInTheDocument();
@@ -283,6 +297,8 @@ describe("ProblemNotesPage", () => {
   it("deletes a problem only after confirmation, then returns to the table", async () => {
     const { db, problem, onBack } = await setup(true);
 
+    if (!screen.queryByRole("button", { name: "Delete" }))
+      await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     // The first click only arms the action; nothing is gone yet.
     expect(await createProblemsRepo(db).getById(problem.id)).not.toBeNull();
@@ -291,6 +307,8 @@ describe("ProblemNotesPage", () => {
     expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
     expect(await createProblemsRepo(db).getById(problem.id)).not.toBeNull();
 
+    if (!screen.queryByRole("button", { name: "Delete" }))
+      await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     // The confirm button names its target, so it is unambiguous to both tests and readers.
     await userEvent.click(screen.getByRole("button", { name: "Delete Two Sum" }));
@@ -310,6 +328,8 @@ describe("ProblemNotesPage", () => {
     await userEvent.click(screen.getByRole("textbox", { name: "Problem notes" }));
     await userEvent.keyboard("pending edit");
 
+    if (!screen.queryByRole("button", { name: "Delete" }))
+      await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     await userEvent.click(screen.getByRole("button", { name: "Delete Two Sum" }));
     await waitFor(() => expect(onBack).toHaveBeenCalled());

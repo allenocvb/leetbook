@@ -42,6 +42,7 @@ export function ProblemNotesPage({
   const [scheduling, setScheduling] = useState<SchedulingState | null>(null);
   const [note, setNote] = useState<Note | null | "loading">("loading");
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [history, setHistory] = useState(false);
   const [editing, setEditing] = useState(false);
   const [loggingReview, setLoggingReview] = useState(false);
   const [correctingReview, setCorrectingReview] = useState(false);
@@ -116,9 +117,6 @@ export function ProblemNotesPage({
         />
 
         <Divider className="problem-notes-page__divider" />
-        <ReviewHistory reviews={reviews} onCorrectLatest={() => setCorrectingReview(true)} />
-        <Divider className="problem-notes-page__history-divider" />
-
         <div className="problem-notes-page__document">
           <span
             className="problem-notes-page__save-status"
@@ -133,8 +131,27 @@ export function ProblemNotesPage({
                   ? "Save failed"
                   : ""}
           </span>
-          {snapshot && <CodeSnapshot review={snapshot} />}
+
           <NoteEditor initialContentJson={note?.contentJson ?? null} onChange={handleChange} />
+          {snapshot && <CodeSnapshot review={snapshot} />}
+          {reviews.length > 0 && (
+            <>
+              <button
+                className="notes-disclosure"
+                type="button"
+                aria-expanded={history}
+                onClick={() => setHistory(!history)}
+              >
+                Review history · {reviews.length}
+              </button>
+              {history && (
+                <ReviewHistory
+                  reviews={reviews}
+                  onCorrectLatest={() => setCorrectingReview(true)}
+                />
+              )}
+            </>
+          )}
         </div>
 
         {editing && (

@@ -48,6 +48,7 @@ export function DesignTopicNotesPage({
   const [note, setNote] = useState<DesignNote | null | "loading">("loading");
   const [reviews, setReviews] = useState<DesignReview[]>([]);
   const latestNotes = useRef<string | null>(null);
+  const [diagram, setDiagram] = useState<"closed" | "open" | "hidden">("closed");
   const [editing, setEditing] = useState(false);
   const { theme } = useTheme();
   const { saveState, handleChange, discardPending } = useDesignNoteAutosave(
@@ -126,12 +127,24 @@ export function DesignTopicNotesPage({
             ariaLabel="Topic notes"
           />
 
-          <DesignCanvas
-            sceneJson={note?.sceneJson ?? null}
-            onChange={scene.handleChange}
-            saveState={scene.saveState}
-            theme={theme}
-          />
+          <button
+            className="notes-disclosure"
+            type="button"
+            aria-expanded={diagram === "open"}
+            onClick={() => setDiagram(diagram === "open" ? "hidden" : "open")}
+          >
+            Diagram{note?.sceneJson ? " · Saved" : ""}
+          </button>
+          {diagram !== "closed" && (
+            <div hidden={diagram === "hidden"}>
+              <DesignCanvas
+                sceneJson={note?.sceneJson ?? null}
+                onChange={scene.handleChange}
+                saveState={scene.saveState}
+                theme={theme}
+              />
+            </div>
+          )}
 
           {/*
             Notes go to the model as markdown, not TipTap JSON: the JSON is mostly structure,

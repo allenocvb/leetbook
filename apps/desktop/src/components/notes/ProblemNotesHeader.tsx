@@ -1,5 +1,6 @@
 import type { Problem, Review, SchedulingState } from "@leetbook/core";
 import { useState } from "react";
+import { NoteActions } from "../notes/NoteActions.js";
 import { DifficultyText } from "../table/pills.js";
 import { Button } from "../ui/Button.js";
 import { ExternalLinkButton } from "../ui/ExternalLinkButton.js";
@@ -134,52 +135,60 @@ export function ProblemNotesHeader({
         <h1>{problem.title}</h1>
         <div className="problem-notes-header__actions">
           {onPractice && <Button onClick={onPractice}>Practice now</Button>}
-          <Button variant="ghost" onClick={onLogReview}>
-            Log review
-          </Button>
           <ExternalLinkButton className="ui-button ui-button--outline" url={problem.url}>
             Open on LeetCode ↗
           </ExternalLinkButton>
-          <Button variant="ghost" onClick={onEdit}>
-            Edit problem
-          </Button>
-          <Button
-            variant="ghost"
-            aria-label="Refresh problem"
-            title="Reload this problem's schedule and reviews"
-            disabled={refreshing}
-            onClick={() => {
-              setRefreshing(true);
-              void Promise.resolve(onRefresh()).finally(() => setRefreshing(false));
-            }}
-          >
-            ↻ Refresh
-          </Button>
-          <DeleteProblemAction title={problem.title} onDelete={onDelete} />
+          <NoteActions>
+            <Button variant="ghost" onClick={onLogReview}>
+              Log review
+            </Button>
+            <Button variant="ghost" onClick={onEdit}>
+              Edit problem
+            </Button>
+            <Button
+              variant="ghost"
+              aria-label="Refresh problem"
+              title="Reload this problem's schedule and reviews"
+              disabled={refreshing}
+              onClick={() => {
+                setRefreshing(true);
+                void Promise.resolve(onRefresh()).finally(() => setRefreshing(false));
+              }}
+            >
+              ↻ Refresh
+            </Button>
+            <DeleteProblemAction title={problem.title} onDelete={onDelete} />
+          </NoteActions>
         </div>
       </div>
 
       <dl className="problem-notes-header__metadata">
-        <dt>Difficulty</dt>
+        <dt className="notes-hidden-label">Difficulty</dt>
         <dd>
           <DifficultyText difficulty={problem.difficulty} />
         </dd>
-        <dt>Category</dt>
-        <dd className="problem-notes-header__categories">
-          {problem.tags.length > 0
-            ? problem.tags.map((tag) => (
-                <span className="problem-notes-header__chip" key={tag}>
+        {problem.tags.length > 0 && (
+          <>
+            <dt className="notes-hidden-label">Tags</dt>
+            <dd className="problem-notes-header__categories">
+              {problem.tags.map((tag) => (
+                <span key={tag} className="problem-notes-header__chip">
                   {tag}
                 </span>
-              ))
-            : "—"}
-        </dd>
-        <dt>Next review</dt>
-        <dd className="problem-notes-header__next">{formatDueDate(scheduling?.dueAt ?? null)}</dd>
-        <dt>Last review</dt>
+              ))}
+            </dd>
+          </>
+        )}
+        {scheduling && (
+          <>
+            <dt>Next review</dt>
+            <dd className="problem-notes-header__next">{formatDueDate(scheduling.dueAt)}</dd>
+          </>
+        )}
+        <dt className="notes-hidden-label">Last review</dt>
         <dd className="problem-notes-header__mono">
           {lastReviewedAt
-            ? `${formatNoteDate(lastReviewedAt)} · scored ${latestReview?.score ?? "–"} · ${reviewCount} reps`
+            ? `${formatNoteDate(lastReviewedAt)} · scored ${latestReview?.score ?? "–"} · ${reviewCount} ${reviewCount === 1 ? "rep" : "reps"}`
             : "Not reviewed yet"}
         </dd>
         {runtime && (

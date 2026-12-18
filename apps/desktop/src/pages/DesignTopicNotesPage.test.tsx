@@ -135,12 +135,14 @@ describe("DesignTopicNotesPage", () => {
     );
 
     await waitFor(() => expect(screen.getByText(/scored 4/)).toBeInTheDocument());
-    expect(screen.getByText(/1 reps/)).toBeInTheDocument();
+    expect(screen.getByText(/1 rep/)).toBeInTheDocument();
   });
 
   it("edits the topic in place without leaving the page", async () => {
     await renderPage();
 
+    if (!screen.queryByRole("button", { name: "Edit topic" }))
+      await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     await userEvent.click(screen.getByRole("button", { name: "Edit topic" }));
     const dialog = screen.getByRole("dialog", { name: "Edit topic" });
     const title = within(dialog).getByLabelText("Title");
@@ -156,6 +158,8 @@ describe("DesignTopicNotesPage", () => {
   it("deletes the topic behind an inline confirm and navigates back", async () => {
     const { db, topic, onBack } = await renderPage();
 
+    if (!screen.queryByRole("button", { name: "Delete topic" }))
+      await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     await userEvent.click(screen.getByRole("button", { name: "Delete topic" }));
     await userEvent.click(screen.getByRole("button", { name: "Delete URL shortener" }));
 
@@ -172,6 +176,8 @@ describe("DesignTopicNotesPage", () => {
 
     await userEvent.click(screen.getByRole("textbox", { name: "Topic notes" }));
     await userEvent.keyboard("half-written thought");
+    if (!screen.queryByRole("button", { name: "Delete topic" }))
+      await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     await userEvent.click(screen.getByRole("button", { name: "Delete topic" }));
     await userEvent.click(screen.getByRole("button", { name: "Delete URL shortener" }));
 
@@ -193,4 +199,17 @@ describe("DesignTopicNotesPage", () => {
 
     await waitFor(() => expect(screen.getByText("Topic not found.")).toBeInTheDocument());
   });
+});
+
+it("loads the diagram on demand and keeps the same canvas when folded", async () => {
+  await renderPage();
+  expect(screen.queryByTestId("canvas")).toBeNull();
+  const button = screen.getByRole("button", { name: "Diagram" });
+  await userEvent.click(button);
+  const canvas = screen.getByTestId("canvas");
+  expect(canvas).toBeVisible();
+  await userEvent.click(button);
+  expect(canvas).not.toBeVisible();
+  await userEvent.click(button);
+  expect(screen.getByTestId("canvas")).toBe(canvas);
 });
