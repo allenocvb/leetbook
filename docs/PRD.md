@@ -399,3 +399,10 @@ docs must say so plainly rather than keeping a promise that has quietly stopped 
       does not depend on the webview's native drag and drop.
 - [x] 17.8 Make Files row moves independent of native drag events, preview placement, and
       accept files and folders directly on destinations with queued imports.
+
+## Phase 18 — Simpler daily study
+
+- [x] 18.1 Share a local-day allowance for first reviews across problems and design topics.
+- [ ] 18.2 Start sessions from Today, offer direct practice and streamline navigation.
+- [ ] 18.3 Simplify Settings, extension setup and optional AI use.
+- [ ] 18.4 Put writing first on notes pages.
