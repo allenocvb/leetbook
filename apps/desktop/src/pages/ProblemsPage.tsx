@@ -17,8 +17,10 @@ import {
 import { useTableRows } from "../hooks/useTableRows.js";
 
 export interface ProblemsPageProps {
+  banner?: React.ReactNode;
   view: ProblemsView;
-  onViewChange: (view: ProblemsView) => void;
+  onReview?: ((ids: string[]) => void) | undefined;
+  onChanged?: (() => void) | undefined;
   onOpenProblem: (id: string) => void;
   category: string | null;
   onCategoryChange: (category: string | null) => void;
@@ -28,13 +30,15 @@ export interface ProblemsPageProps {
 function emptyMessage(view: ProblemsView, filtered: boolean, category: string | null) {
   if (category && view === "due") return "Nothing here yet — nothing due in this category.";
   if (filtered) return "Nothing here yet — nothing matches these filters.";
-  if (view === "due") return "Nothing due today — nice work.";
+  if (view === "due") return "No problems scheduled. Add one or practice from Problems.";
   return "Nothing here yet — add your first problem.";
 }
 
 export function ProblemsPage({
   view,
-  onViewChange,
+  banner,
+  onChanged,
+  onReview,
   onOpenProblem,
   category,
   onCategoryChange,
@@ -61,8 +65,8 @@ export function ProblemsPage({
     : filtered
       ? `${visible.length} of ${rows.length} ${view === "due" ? "due" : "problems"}`
       : view === "due"
-        ? `${rows.length} due today`
-        : `${rows.length} problems`;
+        ? `${rows.length} ${rows.length === 1 ? "problem" : "problems"} ready`
+        : `${rows.length} ${rows.length === 1 ? "problem" : "problems"}`;
 
   const handleSort = (key: SortKey) =>
     setSort((current) =>
@@ -82,10 +86,10 @@ export function ProblemsPage({
   }
 
   return (
-    <section className="problems-page" aria-label={view === "due" ? "Due Today" : "All Problems"}>
+    <section className="problems-page" aria-label={view === "due" ? "Today" : "Problems"}>
       <ProblemsHeader
         view={view}
-        title={view === "due" ? "Due Today" : "All Problems"}
+        title={view === "due" ? "Today" : "Problems"}
         subtitle={subtitle}
         query={query}
         onQueryChange={setQuery}
@@ -97,14 +101,22 @@ export function ProblemsPage({
           setQuery("");
           onCategoryChange(null);
         }}
-        onViewChange={onViewChange}
+        onReview={
+          onReview && visible.length
+            ? () => onReview(visible.map((row) => row.problemId))
+            : undefined
+        }
         onNew={() => setDialogOpen(true)}
       />
 
+      {banner}
       <AddProblemDialog
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
-        onSaved={() => void refresh()}
+        onSaved={() => {
+          if (onChanged) onChanged();
+          else void refresh();
+        }}
       />
 
       <ProblemTable
@@ -115,7 +127,6 @@ export function ProblemsPage({
         onSort={handleSort}
         onOpen={onOpenProblem}
         onDelete={setDeleting}
-        onNew={() => setDialogOpen(true)}
       />
 
       {deleting && (
@@ -123,7 +134,10 @@ export function ProblemsPage({
           problemId={deleting.problemId}
           problemTitle={deleting.title}
           onClose={() => setDeleting(null)}
-          onDeleted={() => void refresh()}
+          onDeleted={() => {
+            if (onChanged) onChanged();
+            else void refresh();
+          }}
         />
       )}
     </section>

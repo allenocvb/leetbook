@@ -23,6 +23,7 @@ import "./ProblemNotesPage.css";
 
 export interface DesignTopicNotesPageProps {
   topicId: string;
+  onPractice?: (() => void) | undefined;
   onBack: () => void;
   /** Autosave debounce; tests pass 0. */
   saveDelayMs?: number;
@@ -37,6 +38,7 @@ export interface DesignTopicNotesPageProps {
  */
 export function DesignTopicNotesPage({
   topicId,
+  onPractice,
   onBack,
   saveDelayMs = 600,
 }: DesignTopicNotesPageProps) {
@@ -92,6 +94,7 @@ export function DesignTopicNotesPage({
           scheduling={scheduling}
           reviews={reviews}
           onBack={onBack}
+          onPractice={onPractice}
           onEdit={() => setEditing(true)}
           onDelete={deleteTopic}
         />

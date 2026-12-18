@@ -9,6 +9,8 @@ export interface ProblemNotesHeaderProps {
   problem: Problem;
   scheduling: SchedulingState | null;
   reviews: Review[];
+  onPractice?: (() => void) | undefined;
+  backLabel?: string | undefined;
   onBack: () => void;
   onEdit: () => void;
   onLogReview: () => void;
@@ -100,6 +102,8 @@ export function ProblemNotesHeader({
   problem,
   scheduling,
   reviews,
+  onPractice,
+  backLabel = "Problems",
   onBack,
   onEdit,
   onLogReview,
@@ -123,13 +127,16 @@ export function ProblemNotesHeader({
   return (
     <header className="problem-notes-header">
       <button className="problem-notes-header__back" type="button" onClick={onBack}>
-        ← All Problems
+        ← {backLabel}
       </button>
 
       <div className="problem-notes-header__title-row">
         <h1>{problem.title}</h1>
         <div className="problem-notes-header__actions">
-          <Button onClick={onLogReview}>Log review</Button>
+          {onPractice && <Button onClick={onPractice}>Practice now</Button>}
+          <Button variant="ghost" onClick={onLogReview}>
+            Log review
+          </Button>
           <ExternalLinkButton className="ui-button ui-button--outline" url={problem.url}>
             Open on LeetCode ↗
           </ExternalLinkButton>

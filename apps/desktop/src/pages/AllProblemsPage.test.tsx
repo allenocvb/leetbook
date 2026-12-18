@@ -96,7 +96,7 @@ describe("AllProblemsPage", () => {
   it("clears active search filters from the filter menu", async () => {
     await renderPage();
     await userEvent.type(screen.getByRole("searchbox", { name: "Search problems" }), "ladder");
-    await userEvent.click(screen.getByRole("button", { name: /Filter/ }));
+    await userEvent.click(screen.getByRole("button", { name: /View options/ }));
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
 
     expect(screen.getByText("Two Sum")).toBeInTheDocument();
@@ -132,7 +132,7 @@ describe("AllProblemsPage", () => {
 
   it("switches between comfortable and compact density", async () => {
     await renderPage();
-    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    await userEvent.click(screen.getByRole("button", { name: "View options" }));
     await userEvent.click(screen.getByRole("button", { name: "Compact" }));
 
     expect(document.querySelector(".problem-table-scroll")).toHaveAttribute(
@@ -141,9 +141,9 @@ describe("AllProblemsPage", () => {
     );
   });
 
-  it("opens the new-problem dialog from the footer affordance", async () => {
+  it("opens the new-problem dialog from the header", async () => {
     await renderPage();
-    await userEvent.click(screen.getByRole("button", { name: "+ New" }));
+    await userEvent.click(screen.getByRole("button", { name: "+ New problem" }));
     expect(screen.getByRole("dialog", { name: "New problem" })).toBeInTheDocument();
   });
 });

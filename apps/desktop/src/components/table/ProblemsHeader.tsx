@@ -16,7 +16,7 @@ export interface ProblemsHeaderProps {
   density: TableDensity;
   onDensityChange: (density: TableDensity) => void;
   onClearFilters: () => void;
-  onViewChange: (view: ProblemsView) => void;
+  onReview?: (() => void) | undefined;
   onNew: () => void;
 }
 
@@ -31,7 +31,7 @@ export function ProblemsHeader({
   density,
   onDensityChange,
   onClearFilters,
-  onViewChange,
+  onReview,
   onNew,
 }: ProblemsHeaderProps) {
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -74,7 +74,7 @@ export function ProblemsHeader({
               aria-controls="table-options"
               onClick={() => setOptionsOpen((open) => !open)}
             >
-              Filter{hasFilters ? " ·" : ""}
+              View options{hasFilters ? " ·" : ""}
             </Button>
             {optionsOpen && (
               <div
@@ -116,27 +116,11 @@ export function ProblemsHeader({
               </div>
             )}
           </div>
-          <Button onClick={onNew}>+ New problem</Button>
+          <Button variant={view === "due" && onReview ? "outline" : "primary"} onClick={onNew}>
+            + New problem
+          </Button>
+          {view === "due" && onReview && <Button onClick={onReview}>Start review</Button>}
         </div>
-      </div>
-
-      <div className="problems-tabs" role="tablist" aria-label="Problem views">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "all"}
-          onClick={() => onViewChange("all")}
-        >
-          All Problems
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "due"}
-          onClick={() => onViewChange("due")}
-        >
-          Due Today
-        </button>
       </div>
     </header>
   );

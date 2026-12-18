@@ -158,7 +158,7 @@ describe("ReviewSessionPage", () => {
 
   it("shows the empty state when nothing is due", async () => {
     const db = await makeDb();
-    await seed(db, [{ slug: "fresh", title: "Fresh" }]); // never reviewed → not due
+
     render(
       <DbProvider db={db}>
         <ReviewSessionPage onExit={() => {}} />
@@ -166,4 +166,18 @@ describe("ReviewSessionPage", () => {
     );
     await waitFor(() => expect(screen.getByText("Nothing due")).toBeInTheDocument());
   });
+});
+
+it("offers the first review before any scheduling record exists", async () => {
+  const db = await makeDb();
+  await seed(db, [{ slug: "fresh", title: "Fresh" }]);
+  render(
+    <DbProvider db={db}>
+      <ReviewSessionPage onExit={() => {}} />
+    </DbProvider>,
+  );
+  expect(await screen.findByRole("heading", { name: "Fresh" })).toBeVisible();
+  await userEvent.keyboard("3{Enter}");
+  expect(await screen.findByText("Session complete")).toBeVisible();
+  expect(await listDueRows(db, new Date().toISOString())).toEqual([]);
 });

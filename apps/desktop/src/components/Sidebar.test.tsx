@@ -17,36 +17,28 @@ describe("Sidebar", () => {
         counts={{ "all-problems": 47, "due-today": 5 }}
         categories={categories}
         activeCategory="Array"
-        listener={{ state: "listening", port: 7749 }}
       />,
     );
 
     expect(screen.queryByText("v1")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "All Problems 47" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Problems 47" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("button", { name: "Due Today 5" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Today 5" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Array 12" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    expect(screen.getByLabelText("Capture listener status")).toHaveTextContent(
-      "Listener ready:7749",
-    );
+    expect(screen.queryByLabelText("Capture listener status")).toBeNull();
     expect(screen.queryByText("Extension connected")).not.toBeInTheDocument();
   });
 
   it("reports an offline listener without claiming an extension connection", () => {
-    render(
-      <Sidebar
-        activeView="settings"
-        onNavigate={() => undefined}
-        listener={{ state: "offline", port: null }}
-      />,
-    );
+    render(<Sidebar activeView="settings" onNavigate={() => undefined} />);
 
-    expect(screen.getByLabelText("Capture listener status")).toHaveTextContent("Listener offline—");
+    expect(screen.queryByText("Categories")).toBeNull();
+    expect(screen.queryByLabelText("Capture listener status")).toBeNull();
   });
 
   it("sends navigation and category selections to the shell", async () => {
@@ -62,10 +54,10 @@ describe("Sidebar", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Review Session" }));
+    await user.click(screen.getByRole("button", { name: "Today" }));
     await user.click(screen.getByRole("button", { name: "Graphs 4" }));
 
-    expect(onNavigate).toHaveBeenCalledWith("review");
+    expect(onNavigate).toHaveBeenCalledWith("due-today");
     expect(onPickCategory).toHaveBeenCalledWith("Graphs");
   });
 });

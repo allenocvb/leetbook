@@ -20,7 +20,8 @@ export function DueDesignBanner({ count, onReview }: DueDesignBannerProps) {
   return (
     <aside className="due-design-banner">
       <span className="due-design-banner__text">
-        <strong>{count}</strong> system design {count === 1 ? "topic is" : "topics are"} also due.
+        <strong>{count}</strong> system design {count === 1 ? "topic is" : "topics are"} ready to
+        review.
       </span>
       <Button variant="outline" onClick={onReview}>
         Review design

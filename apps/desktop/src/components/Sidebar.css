@@ -123,36 +123,6 @@
   font-size: 10.5px;
 }
 
-.sidebar__footer {
-  display: grid;
-  grid-template-columns: 6px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 7px;
+.sidebar__settings {
   margin-top: auto;
-  padding: 9px;
-  color: var(--lb-text-3);
-  background: var(--lb-chip);
-  border-radius: var(--lb-radius-3);
-  font-size: 11.5px;
-}
-
-.sidebar__listener-dot {
-  width: 6px;
-  height: 6px;
-  background: var(--lb-muted-3);
-  border-radius: 50%;
-}
-
-.sidebar__listener-dot--listening {
-  background: var(--lb-accent);
-}
-
-.sidebar__listener-dot--checking {
-  background: var(--lb-amber);
-}
-
-.sidebar__port {
-  color: var(--lb-muted);
-  font-family: var(--lb-font-mono);
-  font-size: 10px;
 }

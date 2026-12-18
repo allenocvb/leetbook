@@ -28,7 +28,6 @@ export interface ProblemTableProps {
   onSort: (key: SortKey) => void;
   onOpen: (problemId: string) => void;
   onDelete: (row: TableRow) => void;
-  onNew: () => void;
 }
 
 export function ProblemTable({
@@ -39,7 +38,6 @@ export function ProblemTable({
   onSort,
   onOpen,
   onDelete,
-  onNew,
 }: ProblemTableProps) {
   return (
     <div className="problem-table-scroll" data-density={density}>
@@ -74,10 +72,6 @@ export function ProblemTable({
         </div>
 
         {rows.length === 0 && <div className="problem-table-empty">{emptyMessage}</div>}
-
-        <button type="button" className="problem-table-new" onClick={onNew}>
-          + New
-        </button>
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ export interface DesignTopicHeaderProps {
   topic: DesignTopic;
   scheduling: DesignSchedulingState | null;
   reviews: DesignReview[];
+  onPractice?: (() => void) | undefined;
   onBack: () => void;
   onEdit: () => void;
   onDelete: () => void | Promise<void>;
@@ -23,6 +24,7 @@ export function DesignTopicHeader({
   topic,
   scheduling,
   reviews,
+  onPractice,
   onBack,
   onEdit,
   onDelete,
@@ -40,6 +42,7 @@ export function DesignTopicHeader({
       <div className="problem-notes-header__title-row">
         <h1>{topic.title}</h1>
         <div className="problem-notes-header__actions">
+          {onPractice && <Button onClick={onPractice}>Practice now</Button>}
           <Button variant="ghost" onClick={onEdit}>
             Edit topic
           </Button>

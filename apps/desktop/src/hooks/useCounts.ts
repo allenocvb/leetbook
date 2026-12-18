@@ -1,7 +1,8 @@
-import { listDueDesignRows, listDueRows, listTableRows } from "@leetbook/core";
+import { listToday } from "@leetbook/core";
 import { useEffect, useState } from "react";
 import type { CategoryCount } from "../components/Sidebar.js";
 import { useDb } from "../db/DbContext.js";
+import { readDailyNewLimit } from "../settings/preferences.js";
 
 export interface Counts {
   all: number;
@@ -25,7 +26,7 @@ export function collectCategoryCounts(rows: { tags: string[] }[]): CategoryCount
 }
 
 /** Sidebar badge counts. `dep` retriggers the load (e.g. on view change). */
-export function useCounts(dep: unknown): Counts {
+export function useCounts(dep: unknown, tick: number): Counts {
   const db = useDb();
   const [counts, setCounts] = useState<Counts>({ all: 0, due: 0, designDue: 0, categories: [] });
 
@@ -33,12 +34,11 @@ export function useCounts(dep: unknown): Counts {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const now = new Date().toISOString();
-      const [allRows, dueRows, dueDesign] = await Promise.all([
-        listTableRows(db),
-        listDueRows(db, now),
-        listDueDesignRows(db, now),
-      ]);
+      const {
+        all: allRows,
+        problems: dueRows,
+        topics: dueDesign,
+      } = await listToday(db, new Date(), readDailyNewLimit());
       if (!cancelled) {
         setCounts({
           all: allRows.length,
@@ -51,7 +51,7 @@ export function useCounts(dep: unknown): Counts {
     return () => {
       cancelled = true;
     };
-  }, [db, dep]);
+  }, [db, dep, tick]);
 
   return counts;
 }

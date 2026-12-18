@@ -3,7 +3,8 @@ import {
   createDesignQuestionsRepo,
   type DesignQuestion,
   type DesignTableRow,
-  listDueDesignRows,
+  listDesignTableRows,
+  listToday,
   type PerformanceScore,
 } from "@leetbook/core";
 import { useCallback, useEffect, useState } from "react";
@@ -16,10 +17,12 @@ import { ReviewSessionState } from "../components/review/ReviewSessionState.js";
 import { SCORE_LABELS, ScorePicker } from "../components/review/ScorePicker.js";
 import { Button } from "../components/ui/Button.js";
 import { useDb } from "../db/DbContext.js";
+import { readDailyNewLimit } from "../settings/preferences.js";
 import "../components/review/ReviewSessionView.css";
 import "../components/design/DesignQuizStage.css";
 
 export interface DesignReviewSessionPageProps {
+  topicId?: string | undefined;
   onExit: () => void;
   onShowNotes?: (topicId: string) => void;
   /** Injected in tests. Null means no key is set, and grading is simply not offered. */
@@ -47,6 +50,7 @@ async function defaultLoadProvider(): Promise<QuizProvider | null> {
  * thing, which only you can judge.
  */
 export function DesignReviewSessionPage({
+  topicId,
   onExit,
   onShowNotes = () => {},
   loadProvider = defaultLoadProvider,
@@ -83,13 +87,16 @@ export function DesignReviewSessionPage({
 
   useEffect(() => {
     let live = true;
-    void listDueDesignRows(db, new Date().toISOString()).then((rows) => {
+    const load = topicId
+      ? listDesignTableRows(db).then((rows) => rows.filter((row) => row.topicId === topicId))
+      : listToday(db, new Date(), readDailyNewLimit()).then((today) => today.topics);
+    void load.then((rows) => {
       if (live) setQueue(rows);
     });
     return () => {
       live = false;
     };
-  }, [db]);
+  }, [db, topicId]);
 
   const current = queue?.[index] ?? null;
   const done = queue !== null && index >= queue.length;
@@ -136,7 +143,7 @@ export function DesignReviewSessionPage({
       <ReviewSessionState
         title="Nothing due"
         description="No design topics are due. Come back tomorrow or add another topic."
-        actionLabel="Back to System Design"
+        actionLabel="Back"
         onAction={onExit}
       />
     );
@@ -226,7 +233,7 @@ export function DesignReviewSessionPage({
       <main className="review-session__stage">
         <div className="review-session__content">
           <div className="review-session__eyebrow">
-            Due today{current.tags[0] ? ` · ${current.tags[0]}` : ""}
+            Practice{current.tags[0] ? ` · ${current.tags[0]}` : ""}
           </div>
           <h1 className="review-session__title">{current.title}</h1>
           {current.prompt.trim() !== "" && (

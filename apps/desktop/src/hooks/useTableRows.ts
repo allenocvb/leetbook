@@ -1,6 +1,7 @@
-import { listDueRows, listTableRows, type TableRow } from "@leetbook/core";
+import { listTableRows, listToday, type TableRow } from "@leetbook/core";
 import { useCallback, useEffect, useState } from "react";
 import { useDb } from "../db/DbContext.js";
+import { readDailyNewLimit } from "../settings/preferences.js";
 
 export interface TableRowsState {
   rows: TableRow[];
@@ -21,7 +22,9 @@ export function useTableRows(view: "all" | "due", refreshKey?: unknown): TableRo
     setError(null);
     try {
       const result =
-        view === "all" ? await listTableRows(db) : await listDueRows(db, new Date().toISOString());
+        view === "all"
+          ? await listTableRows(db)
+          : (await listToday(db, new Date(), readDailyNewLimit())).problems;
       setRows(result);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));

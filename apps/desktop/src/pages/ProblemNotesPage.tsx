@@ -23,12 +23,20 @@ import "./ProblemNotesPage.css";
 
 export interface ProblemNotesPageProps {
   problemId: string;
+  onPractice?: (() => void) | undefined;
+  backLabel?: string | undefined;
   onBack: () => void;
   /** Autosave debounce; tests pass 0. */
   saveDelayMs?: number;
 }
 
-export function ProblemNotesPage({ problemId, onBack, saveDelayMs = 600 }: ProblemNotesPageProps) {
+export function ProblemNotesPage({
+  problemId,
+  onBack,
+  onPractice,
+  backLabel,
+  saveDelayMs = 600,
+}: ProblemNotesPageProps) {
   const db = useDb();
   const [problem, setProblem] = useState<Problem | null>(null);
   const [scheduling, setScheduling] = useState<SchedulingState | null>(null);
@@ -99,6 +107,8 @@ export function ProblemNotesPage({ problemId, onBack, saveDelayMs = 600 }: Probl
           scheduling={scheduling}
           reviews={reviews}
           onBack={onBack}
+          onPractice={onPractice}
+          backLabel={backLabel}
           onEdit={() => setEditing(true)}
           onLogReview={() => setLoggingReview(true)}
           onDelete={deleteProblem}

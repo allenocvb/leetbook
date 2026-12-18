@@ -15,11 +15,17 @@ import "../components/table/ProblemsPage.css";
 
 export interface DesignTopicsPageProps {
   onOpenTopic: (topicId: string) => void;
-  onReview?: () => void;
+  onReview?: (() => void) | undefined;
+  onChanged?: () => void;
   refreshKey?: unknown;
 }
 
-export function DesignTopicsPage({ onOpenTopic, onReview, refreshKey }: DesignTopicsPageProps) {
+export function DesignTopicsPage({
+  onOpenTopic,
+  onReview,
+  onChanged,
+  refreshKey,
+}: DesignTopicsPageProps) {
   const { rows, loading, error, refresh } = useDesignRows(refreshKey);
   const [sort, setSort] = useState<DesignSortState>({ key: "title", dir: "asc" });
   const [query, setQuery] = useState("");
@@ -73,8 +79,8 @@ export function DesignTopicsPage({ onOpenTopic, onReview, refreshKey }: DesignTo
               />
             </div>
             {onReview && (
-              <Button variant="outline" onClick={onReview}>
-                Review due
+              <Button variant="outline" onClick={() => onReview()}>
+                Start review
               </Button>
             )}
             <Button onClick={() => setDialogOpen(true)}>+ New topic</Button>
@@ -85,7 +91,10 @@ export function DesignTopicsPage({ onOpenTopic, onReview, refreshKey }: DesignTo
       <DesignTopicDialog
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
-        onSaved={() => void refresh()}
+        onSaved={() => {
+          if (onChanged) onChanged();
+          else void refresh();
+        }}
       />
 
       <DesignTopicsTable
@@ -99,7 +108,6 @@ export function DesignTopicsPage({ onOpenTopic, onReview, refreshKey }: DesignTo
         onSort={handleSort}
         onOpen={onOpenTopic}
         onDelete={setDeleting}
-        onNew={() => setDialogOpen(true)}
       />
 
       {deleting && (
@@ -107,7 +115,10 @@ export function DesignTopicsPage({ onOpenTopic, onReview, refreshKey }: DesignTo
           topicId={deleting.topicId}
           topicTitle={deleting.title}
           onClose={() => setDeleting(null)}
-          onDeleted={() => void refresh()}
+          onDeleted={() => {
+            if (onChanged) onChanged();
+            else void refresh();
+          }}
         />
       )}
     </section>

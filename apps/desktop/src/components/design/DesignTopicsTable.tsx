@@ -22,7 +22,6 @@ export interface DesignTopicsTableProps {
   onSort: (key: DesignSortKey) => void;
   onOpen: (topicId: string) => void;
   onDelete: (row: DesignTableRow) => void;
-  onNew: () => void;
 }
 
 /**
@@ -37,7 +36,6 @@ export function DesignTopicsTable({
   onSort,
   onOpen,
   onDelete,
-  onNew,
 }: DesignTopicsTableProps) {
   return (
     <div className="problem-table-scroll design-table">
@@ -72,10 +70,6 @@ export function DesignTopicsTable({
         </div>
 
         {rows.length === 0 && <div className="problem-table-empty">{emptyMessage}</div>}
-
-        <button type="button" className="problem-table-new" onClick={onNew}>
-          + New
-        </button>
       </div>
     </div>
   );

@@ -17,7 +17,7 @@ export function IntroScreen({ problemCount, dueCount, onStart }: IntroScreenProp
         Le(e)t&apos;s Code
       </button>
       <p className="intro__stats" aria-live="polite">
-        {problemCount} problems · {dueCount} due today
+        {problemCount} {problemCount === 1 ? "problem" : "problems"} · {dueCount} ready today
       </p>
     </main>
   );

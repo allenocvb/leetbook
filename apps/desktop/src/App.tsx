@@ -1,10 +1,10 @@
 import type { SqlExecutor } from "@leetbook/core";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { type CaptureRuntime, useCaptureListener } from "./capture/useCaptureListener.js";
 import { AppLayout } from "./components/AppLayout.js";
 import type { ViewId } from "./components/Sidebar.js";
 import { PairApprovalDialog } from "./components/settings/PairApprovalDialog.js";
-import type { ProblemsView } from "./components/table/ProblemsHeader.js";
+
 import { IntroScreen } from "./components/window/IntroScreen.js";
 import { DbProvider } from "./db/DbContext.js";
 import { useCounts } from "./hooks/useCounts.js";
@@ -32,35 +32,49 @@ type Route =
   | { view: ViewId }
   | { view: "problem"; problemId: string; from: ViewId }
   | { view: "design-topic"; topicId: string }
-  | { view: "design-review" };
+  | { view: "review"; ids: string[]; from: ViewId }
+  | { view: "design-review"; topicId?: string; from: ViewId };
+
+function initialRoute(): Route {
+  try {
+    if (localStorage.getItem("leetbook.started")) return { view: "due-today" };
+  } catch {}
+  return { view: "intro" };
+}
 
 function Shell() {
-  // The intro is launch behaviour, not first-run: every start lands here, and nothing is
-  // persisted. Navigating away within a session does not bring it back.
-  const [route, setRoute] = useState<Route>({ view: "intro" });
+  const [route, setRoute] = useState<Route>(initialRoute);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [captureTick, setCaptureTick] = useState(0);
-  const capture = useCaptureListener(useCallback(() => setCaptureTick((tick) => tick + 1), []));
-  const counts = useCounts({ route, captureTick });
-
+  const refresh = useCallback(() => setCaptureTick((tick) => tick + 1), []);
+  const capture = useCaptureListener(refresh);
+  const counts = useCounts(route, captureTick);
+  useEffect(() => {
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [refresh]);
+  const total = counts.due + counts.designDue;
   if (route.view === "intro") {
     return (
       <IntroScreen
         problemCount={counts.all}
-        dueCount={counts.due}
-        onStart={() => setRoute({ view: "all-problems" })}
+        dueCount={total}
+        onStart={() => {
+          try {
+            localStorage.setItem("leetbook.started", "1");
+          } catch {}
+          setRoute({ view: "due-today" });
+        }}
       />
     );
   }
 
   const activeView =
-    route.view === "problem"
-      ? route.from
-      : route.view === "design-topic"
-        ? "system-design"
-        : route.view === "design-review"
-          ? "system-design"
-          : route.view;
+    "from" in route ? route.from : route.view === "design-topic" ? "system-design" : route.view;
   const openProblem = (problemId: string) =>
     setRoute({ view: "problem", problemId, from: activeView });
   const pickCategory = (category: string) => {
@@ -71,23 +85,15 @@ function Shell() {
   return (
     <AppLayout
       activeView={activeView}
-      onNavigate={(view) => setRoute({ view })}
-      counts={{ "all-problems": counts.all, "due-today": counts.due }}
+      onNavigate={(view) => {
+        setActiveCategory(null);
+        setRoute({ view });
+      }}
+      counts={{ "all-problems": counts.all, "due-today": total }}
       categories={counts.categories}
       activeCategory={activeCategory}
       onPickCategory={pickCategory}
-      listener={capture.listener}
-      flushMain={
-        route.view === "all-problems" ||
-        route.view === "due-today" ||
-        route.view === "problem" ||
-        route.view === "review" ||
-        route.view === "system-design" ||
-        route.view === "design-topic" ||
-        route.view === "design-review" ||
-        route.view === "files" ||
-        route.view === "settings"
-      }
+      flushMain
     >
       {capture.pairPrompt && (
         <PairApprovalDialog prompt={capture.pairPrompt} onResolve={capture.resolvePairing} />
@@ -98,12 +104,14 @@ function Shell() {
         designDue={counts.designDue}
         activeCategory={activeCategory}
         onCategoryChange={setActiveCategory}
-        onViewChange={(view) => setRoute({ view: view === "all" ? "all-problems" : "due-today" })}
+        onReview={(ids) => setRoute({ view: "review", ids, from: activeView })}
+        onChanged={refresh}
         onOpenProblem={openProblem}
         onOpenTopic={(topicId) => setRoute({ view: "design-topic", topicId })}
-        onStartDesignReview={() => setRoute({ view: "design-review" })}
+        onStartDesignReview={(topicId) =>
+          setRoute({ view: "design-review", from: activeView, ...(topicId ? { topicId } : {}) })
+        }
         onBack={() => setRoute({ view: activeView })}
-        onExitReview={() => setRoute({ view: "due-today" })}
         capture={capture}
       />
     </AppLayout>
@@ -116,12 +124,13 @@ function Page({
   designDue,
   activeCategory,
   onCategoryChange,
-  onViewChange,
+  onReview,
+  onChanged,
   onOpenProblem,
   onOpenTopic,
   onStartDesignReview,
   onBack,
-  onExitReview,
+
   capture,
 }: {
   route: Route;
@@ -129,22 +138,30 @@ function Page({
   designDue: number;
   activeCategory: string | null;
   onCategoryChange: (category: string | null) => void;
-  onViewChange: (view: ProblemsView) => void;
+  onReview: (ids: string[]) => void;
+  onChanged: () => void;
   onOpenProblem: (id: string) => void;
   onOpenTopic: (id: string) => void;
-  onStartDesignReview: () => void;
+  onStartDesignReview: (id?: string) => void;
   onBack: () => void;
-  onExitReview: () => void;
+
   capture: CaptureRuntime;
 }) {
   switch (route.view) {
     case "problem":
-      return <ProblemNotesPage problemId={route.problemId} onBack={onBack} />;
+      return (
+        <ProblemNotesPage
+          problemId={route.problemId}
+          onBack={onBack}
+          backLabel={route.from === "due-today" ? "Today" : "Problems"}
+          onPractice={() => onReview([route.problemId])}
+        />
+      );
     case "all-problems":
       return (
         <AllProblemsPage
           onOpenProblem={onOpenProblem}
-          onViewChange={onViewChange}
+          onChanged={onChanged}
           category={activeCategory}
           onCategoryChange={onCategoryChange}
           refreshKey={refreshKey}
@@ -154,31 +171,45 @@ function Page({
       return (
         <DueTodayPage
           onOpenProblem={onOpenProblem}
-          onViewChange={onViewChange}
+          onChanged={onChanged}
           category={activeCategory}
           onCategoryChange={onCategoryChange}
           refreshKey={refreshKey}
+          onReview={onReview}
           designDue={designDue}
-          onReviewDesign={onStartDesignReview}
+          onReviewDesign={() => onStartDesignReview()}
         />
       );
     case "review":
-      return <ReviewSessionPage onExit={onExitReview} onShowNotes={onOpenProblem} />;
+      return <ReviewSessionPage ids={route.ids} onExit={onBack} onShowNotes={onOpenProblem} />;
     case "system-design":
       return (
         <DesignTopicsPage
           onOpenTopic={onOpenTopic}
-          onReview={onStartDesignReview}
+          onChanged={onChanged}
+          onReview={designDue ? () => onStartDesignReview() : undefined}
           refreshKey={refreshKey}
         />
       );
     case "design-topic":
-      return <DesignTopicNotesPage topicId={route.topicId} onBack={onBack} />;
+      return (
+        <DesignTopicNotesPage
+          topicId={route.topicId}
+          onBack={onBack}
+          onPractice={() => onStartDesignReview(route.topicId)}
+        />
+      );
     case "design-review":
-      return <DesignReviewSessionPage onExit={onBack} onShowNotes={onOpenTopic} />;
+      return (
+        <DesignReviewSessionPage
+          topicId={route.topicId}
+          onExit={onBack}
+          onShowNotes={onOpenTopic}
+        />
+      );
     case "files":
       return <FilesPage />;
     case "settings":
-      return <SettingsPage capture={capture} />;
+      return <SettingsPage capture={capture} onChanged={onChanged} />;
   }
 }

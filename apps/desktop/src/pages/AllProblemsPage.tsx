@@ -1,9 +1,8 @@
-import type { ProblemsView } from "../components/table/ProblemsHeader.js";
 import { ProblemsPage } from "./ProblemsPage.js";
 
 export interface AllProblemsPageProps {
   onOpenProblem: (id: string) => void;
-  onViewChange?: (view: ProblemsView) => void;
+  onChanged?: (() => void) | undefined;
   category?: string | null;
   onCategoryChange?: (category: string | null) => void;
   refreshKey?: unknown;
@@ -11,7 +10,7 @@ export interface AllProblemsPageProps {
 
 export function AllProblemsPage({
   onOpenProblem,
-  onViewChange = () => undefined,
+  onChanged,
   category = null,
   onCategoryChange = () => undefined,
   refreshKey,
@@ -19,7 +18,7 @@ export function AllProblemsPage({
   return (
     <ProblemsPage
       view="all"
-      onViewChange={onViewChange}
+      onChanged={onChanged}
       onOpenProblem={onOpenProblem}
       category={category}
       onCategoryChange={onCategoryChange}

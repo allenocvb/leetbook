@@ -1,11 +1,12 @@
 import { DueDesignBanner } from "../components/design/DueDesignBanner.js";
-import type { ProblemsView } from "../components/table/ProblemsHeader.js";
+
 import { ProblemsPage } from "./ProblemsPage.js";
 import "./DueTodayPage.css";
 
 export function DueTodayPage({
   onOpenProblem,
-  onViewChange = () => undefined,
+  onChanged,
+  onReview,
   category = null,
   onCategoryChange = () => undefined,
   refreshKey,
@@ -13,7 +14,8 @@ export function DueTodayPage({
   onReviewDesign = () => undefined,
 }: {
   onOpenProblem: (id: string) => void;
-  onViewChange?: (view: ProblemsView) => void;
+  onReview?: ((ids: string[]) => void) | undefined;
+  onChanged?: (() => void) | undefined;
   category?: string | null;
   onCategoryChange?: (category: string | null) => void;
   refreshKey?: unknown;
@@ -29,10 +31,11 @@ export function DueTodayPage({
    */
   return (
     <div className="due-today-page">
-      <DueDesignBanner count={designDue} onReview={onReviewDesign} />
       <ProblemsPage
         view="due"
-        onViewChange={onViewChange}
+        banner={<DueDesignBanner count={designDue} onReview={onReviewDesign} />}
+        onChanged={onChanged}
+        onReview={onReview}
         onOpenProblem={onOpenProblem}
         category={category}
         onCategoryChange={onCategoryChange}

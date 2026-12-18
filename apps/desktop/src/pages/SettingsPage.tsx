@@ -8,19 +8,21 @@ import "./SettingsPage.css";
 
 export interface SettingsPageProps {
   capture: CaptureRuntime;
+  onChanged?: () => void;
 }
 
-export function SettingsPage({ capture }: SettingsPageProps) {
+export function SettingsPage({ capture, onChanged }: SettingsPageProps) {
   const [dailyNewLimit, setDailyNewLimit] = useState(readDailyNewLimit);
 
   const changeDailyNewLimit = (value: number) => {
     setDailyNewLimit(writeDailyNewLimit(value));
+    onChanged?.();
   };
   return (
     <div className="settings-page">
       <div className="settings-page__content">
         <header className="settings-page__header">
-          <h1>Settings &amp; Pairing</h1>
+          <h1>Settings</h1>
         </header>
         <div className="settings-page__cards">
           <ConnectionCard capture={capture} />

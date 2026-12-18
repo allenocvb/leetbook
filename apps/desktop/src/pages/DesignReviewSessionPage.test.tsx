@@ -41,10 +41,14 @@ const renderSession = ({ onExit = vi.fn(), onShowNotes = vi.fn() } = {}) => {
 };
 
 describe("DesignReviewSessionPage", () => {
-  it("says nothing is due when no topic is overdue", async () => {
+  it("says nothing is due when there are no topics", async () => {
+    renderSession();
+    expect(await screen.findByText("Nothing due")).toBeVisible();
+  });
+  it("includes a brand new topic in review", async () => {
     await createDesignTopicsRepo(db).add({ title: "Fresh", prompt: "", tags: [] }, LONG_AGO);
     renderSession();
-    await waitFor(() => expect(screen.getByText("Nothing due")).toBeInTheDocument());
+    expect(await screen.findByRole("heading", { name: "Fresh" })).toBeVisible();
   });
 
   it("rates a topic with no questions and schedules it forward", async () => {

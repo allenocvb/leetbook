@@ -1,6 +1,7 @@
 import {
   applyReview,
-  listDueRows,
+  listTableRows,
+  listToday,
   type PerformanceScore,
   previewReview,
   type TableRow,
@@ -10,8 +11,10 @@ import { ReviewSessionState } from "../components/review/ReviewSessionState.js";
 import { ReviewSessionView } from "../components/review/ReviewSessionView.js";
 import { useDb } from "../db/DbContext.js";
 import { useReviewSessionKeyboard } from "../hooks/useReviewSessionKeyboard.js";
+import { readDailyNewLimit } from "../settings/preferences.js";
 
 export interface ReviewSessionPageProps {
+  ids?: string[] | undefined;
   onExit: () => void;
   onShowNotes?: (problemId: string) => void;
 }
@@ -20,7 +23,7 @@ interface SessionResult {
   score: PerformanceScore;
 }
 
-export function ReviewSessionPage({ onExit, onShowNotes = () => {} }: ReviewSessionPageProps) {
+export function ReviewSessionPage({ ids, onExit, onShowNotes = () => {} }: ReviewSessionPageProps) {
   const db = useDb();
   const pageRef = useRef<HTMLDivElement>(null);
   const previewRequest = useRef(0);
@@ -34,13 +37,19 @@ export function ReviewSessionPage({ onExit, onShowNotes = () => {} }: ReviewSess
 
   useEffect(() => {
     let live = true;
-    void listDueRows(db, new Date().toISOString()).then((rows) => {
+    const load = ids
+      ? listTableRows(db).then((rows) => {
+          const index = new Map(rows.map((row) => [row.problemId, row]));
+          return ids.flatMap((id) => index.get(id) ?? []);
+        })
+      : listToday(db, new Date(), readDailyNewLimit()).then((today) => today.problems);
+    void load.then((rows) => {
       if (live) setQueue(rows);
     });
     return () => {
       live = false;
     };
-  }, [db]);
+  }, [db, ids]);
 
   const current = queue?.[index] ?? null;
   const done = queue !== null && index >= queue.length;
@@ -96,7 +105,7 @@ export function ReviewSessionPage({ onExit, onShowNotes = () => {} }: ReviewSess
       <ReviewSessionState
         title="Nothing due"
         description="You’re caught up. Come back tomorrow or add another problem."
-        actionLabel="Back to Due Today"
+        actionLabel="Back"
         onAction={onExit}
       />
     );

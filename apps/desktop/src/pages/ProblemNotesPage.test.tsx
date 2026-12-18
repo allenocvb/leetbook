@@ -276,7 +276,7 @@ describe("ProblemNotesPage", () => {
 
   it("back button returns to the table", async () => {
     const { onBack } = await setup();
-    await userEvent.click(screen.getByRole("button", { name: "← All Problems" }));
+    await userEvent.click(screen.getByRole("button", { name: "← Problems" }));
     expect(onBack).toHaveBeenCalled();
   });
 

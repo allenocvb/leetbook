@@ -1,13 +1,7 @@
 import { LogoMark } from "./ui/LogoMark.js";
 import "./Sidebar.css";
 
-export type ViewId =
-  | "all-problems"
-  | "due-today"
-  | "review"
-  | "system-design"
-  | "files"
-  | "settings";
+export type ViewId = "all-problems" | "due-today" | "system-design" | "files" | "settings";
 
 export interface NavItem {
   id: ViewId;
@@ -15,12 +9,11 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { id: "all-problems", label: "All Problems" },
-  { id: "due-today", label: "Due Today" },
-  { id: "review", label: "Review Session" },
+  { id: "due-today", label: "Today" },
+  { id: "all-problems", label: "Problems" },
   { id: "system-design", label: "System Design" },
   { id: "files", label: "Files & Notes" },
-  { id: "settings", label: "Settings & Pairing" },
+  { id: "settings", label: "Settings" },
 ];
 
 export interface CategoryCount {
@@ -40,13 +33,6 @@ export interface SidebarProps {
   categories?: CategoryCount[];
   activeCategory?: string | null;
   onPickCategory?: (category: string) => void;
-  listener?: ListenerSummary;
-}
-
-function listenerLabel(state: ListenerSummary["state"]) {
-  if (state === "listening") return "Listener ready";
-  if (state === "checking") return "Checking listener";
-  return "Listener offline";
 }
 
 export function Sidebar({
@@ -56,7 +42,6 @@ export function Sidebar({
   categories = [],
   activeCategory = null,
   onPickCategory,
-  listener = { state: "offline", port: null },
 }: SidebarProps) {
   return (
     <nav className="sidebar" aria-label="Main navigation">
@@ -66,7 +51,7 @@ export function Sidebar({
       </header>
 
       <ul className="sidebar__nav-list">
-        {NAV_ITEMS.map((item) => {
+        {NAV_ITEMS.filter((item) => item.id !== "settings").map((item) => {
           const active = item.id === activeView;
           const count = counts[item.id];
           return (
@@ -96,36 +81,38 @@ export function Sidebar({
         })}
       </ul>
 
-      <section className="sidebar__categories" aria-labelledby="category-heading">
-        <h2 id="category-heading">Categories</h2>
-        <ul>
-          {categories.map((category) => {
-            const active = activeCategory === category.name;
-            return (
-              <li key={category.name}>
-                <button
-                  type="button"
-                  className="sidebar__category"
-                  aria-pressed={active}
-                  onClick={() => onPickCategory?.(category.name)}
-                >
-                  <span>{category.name}</span>
-                  <span className="sidebar__category-count">{category.count}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <div className="sidebar__footer" role="status" aria-label="Capture listener status">
-        <span
-          className={`sidebar__listener-dot sidebar__listener-dot--${listener.state}`}
-          aria-hidden="true"
-        />
-        <span>{listenerLabel(listener.state)}</span>
-        <span className="sidebar__port">{listener.port === null ? "—" : `:${listener.port}`}</span>
-      </div>
+      {categories.length > 0 && (
+        <section className="sidebar__categories" aria-labelledby="category-heading">
+          <h2 id="category-heading">Categories</h2>
+          <ul>
+            {categories.map((category) => {
+              const active = activeCategory === category.name;
+              return (
+                <li key={category.name}>
+                  <button
+                    type="button"
+                    className="sidebar__category"
+                    aria-pressed={active}
+                    onClick={() => onPickCategory?.(category.name)}
+                  >
+                    <span>{category.name}</span>
+                    <span className="sidebar__category-count">{category.count}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      <button
+        type="button"
+        className="sidebar__nav-item sidebar__settings"
+        aria-current={activeView === "settings" ? "page" : undefined}
+        onClick={() => onNavigate("settings")}
+      >
+        <span className="sidebar__nav-bullet" aria-hidden="true" />
+        Settings
+      </button>
     </nav>
   );
 }

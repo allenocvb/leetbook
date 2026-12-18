@@ -15,7 +15,7 @@ async function renderPage({ designDue = 0, onReviewDesign = vi.fn() } = {}) {
       <DueTodayPage onOpenProblem={vi.fn()} designDue={designDue} onReviewDesign={onReviewDesign} />
     </DbProvider>,
   );
-  await waitFor(() => expect(screen.getByRole("heading", { name: "Due Today" })).toBeVisible());
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Today" })).toBeVisible());
   return { db, onReviewDesign };
 }
 
@@ -32,14 +32,14 @@ describe("DueTodayPage", () => {
   it("surfaces due design topics above the problems table", async () => {
     await renderPage({ designDue: 3 });
 
-    expect(screen.getByText(/system design topics are also due/)).toBeInTheDocument();
+    expect(screen.getByText(/system design topics are ready to review/)).toBeInTheDocument();
     // The problems table is still the main content.
     expect(screen.getByText("Two Sum")).toBeInTheDocument();
   });
 
   it("uses the singular for one topic", async () => {
     await renderPage({ designDue: 1 });
-    expect(screen.getByText(/system design topic is also due/)).toBeInTheDocument();
+    expect(screen.getByText(/system design topic is ready to review/)).toBeInTheDocument();
   });
 
   it("starts a design review from the banner", async () => {

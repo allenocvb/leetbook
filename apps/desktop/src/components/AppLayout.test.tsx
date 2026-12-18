@@ -19,7 +19,7 @@ async function renderApp({ skipIntro = true }: { skipIntro?: boolean } = {}) {
     { slug: "untouched", title: "Untouched", tags: ["Graphs"] },
   ]);
   render(<App db={db} />);
-  // The intro now opens on every launch, so tests that need a view click through it.
+
   if (skipIntro) {
     await userEvent.click(await screen.findByRole("button", { name: "Le(e)t's Code" }));
     await waitFor(() => expect(screen.getByText("Old Fail")).toBeInTheDocument());
@@ -31,39 +31,37 @@ describe("App shell", () => {
     window.localStorage.clear();
   });
 
-  it("opens the intro on every launch with live counts", async () => {
+  it("opens the intro only on first launch with live counts", async () => {
     await renderApp({ skipIntro: false });
 
     expect(screen.getByRole("heading", { name: "LeetBook" })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText("2 problems · 1 due today")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("2 problems · 2 ready today")).toBeInTheDocument());
 
     await userEvent.click(screen.getByRole("button", { name: "Le(e)t's Code" }));
-    expect(screen.getByRole("heading", { name: "All Problems" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Today" })).toBeInTheDocument();
 
-    // Nothing is persisted: a fresh launch shows it again rather than remembering.
     cleanup();
     await renderApp({ skipIntro: false });
-    expect(screen.getByRole("button", { name: "Le(e)t's Code" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Today" })).toBeInTheDocument();
   });
 
   it("renders the sidebar with every nav item", async () => {
     await renderApp();
     for (const item of NAV_ITEMS) {
       expect(
-        screen.getByRole("button", { name: new RegExp(item.label.slice(0, 7), "i") }),
+        screen.getByRole("button", { name: new RegExp("^" + item.label) }),
       ).toBeInTheDocument();
     }
   });
 
-  it("starts on All Problems and shows live counts", async () => {
+  it("starts on Today and shows live counts", async () => {
     await renderApp();
-    expect(screen.getByRole("heading", { name: "All Problems" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Today" })).toBeInTheDocument();
     await waitFor(() => {
-      // all = 2, due = 1 (badges in the sidebar)
-      expect(screen.getByRole("button", { name: /All Problems 2/ })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /Due Today 1/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Problems 2/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Today 2/ })).toBeInTheDocument();
     });
-    expect(screen.getByText("Listener offline")).toBeInTheDocument();
+    expect(screen.queryByText("Listener offline")).not.toBeInTheDocument();
   });
 
   it("filters the table from sidebar categories and clears on a second click", async () => {
@@ -80,33 +78,36 @@ describe("App shell", () => {
     expect(category).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("keeps category filtering inside the Due Today view", async () => {
+  it("keeps category filtering inside the Today view", async () => {
     await renderApp();
-    await userEvent.click(screen.getByRole("button", { name: /Due Today/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Today/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Graphs 1" }));
 
-    expect(
-      screen.getByText("Nothing here yet — nothing due in this category."),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Untouched")).not.toBeInTheDocument();
+    expect(screen.getByText("Untouched")).toBeVisible();
+    expect(screen.queryByText("Old Fail")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Start review" }));
+    expect(await screen.findByRole("heading", { name: "Untouched" })).toBeVisible();
+    expect(screen.getByText("1 of 1")).toBeVisible();
   });
 
-  it("navigates to Due Today, which lists only due problems", async () => {
+  it("keeps scheduled reviews available at a zero new limit", async () => {
+    localStorage.setItem("leetbook.daily-new-limit", "0");
     await renderApp();
-    await userEvent.click(screen.getByRole("button", { name: /Due Today/ }));
-    expect(screen.getByRole("heading", { name: "Due Today" })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText("Old Fail")).toBeInTheDocument());
-    expect(screen.queryByText("Untouched")).not.toBeInTheDocument();
+    expect(screen.queryByText("Untouched")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Problems 2/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Open notes for Untouched" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Practice now" }));
+    expect(await screen.findByText("1 of 1")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Untouched" })).toBeVisible();
   });
 
-  it("switches All Problems and Due Today from the table tabs", async () => {
+  it("switches between Problems and Today without duplicate tabs", async () => {
     await renderApp();
-    await userEvent.click(screen.getByRole("tab", { name: "Due Today" }));
-
-    expect(screen.getByRole("heading", { name: "Due Today" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Due Today" })).toHaveAttribute("aria-selected", "true");
-    await waitFor(() => expect(screen.getByText("Old Fail")).toBeInTheDocument());
-    expect(screen.queryByText("Untouched")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Problems 2/ }));
+    expect(screen.getByRole("heading", { name: "Problems" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: /Today 2/ }));
+    expect(screen.getByRole("heading", { name: "Today" })).toBeVisible();
+    expect(screen.queryByRole("tab")).toBeNull();
   });
 
   it("opens problem notes in the flush scrolling pane", async () => {
@@ -122,16 +123,16 @@ describe("App shell", () => {
 
   it("navigates to the review session, which picks up the due problem", async () => {
     await renderApp();
-    await userEvent.click(screen.getByRole("button", { name: /Review Session/ }));
-    await waitFor(() => expect(screen.getByText("1 of 1")).toBeInTheDocument());
+    await userEvent.click(screen.getByRole("button", { name: /Start review/ }));
+    await waitFor(() => expect(screen.getByText("1 of 2")).toBeInTheDocument());
     expect(screen.getByRole("heading", { name: "Old Fail" })).toBeInTheDocument();
     expect(document.querySelector(".app-layout__main")).toHaveClass("app-layout__main--flush");
   });
 
   it("opens the current problem notes from the review session", async () => {
     await renderApp();
-    await userEvent.click(screen.getByRole("button", { name: /Review Session/ }));
-    await waitFor(() => expect(screen.getByText("1 of 1")).toBeInTheDocument());
+    await userEvent.click(screen.getByRole("button", { name: /Start review/ }));
+    await waitFor(() => expect(screen.getByText("1 of 2")).toBeInTheDocument());
 
     await userEvent.click(screen.getByRole("button", { name: "Show my notes" }));
 
@@ -145,7 +146,7 @@ describe("App shell", () => {
     await renderApp();
     expect(screen.queryByRole("button", { name: /Capture/ })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: /Settings & Pairing/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Settings/ }));
     expect(screen.getByText("Set up automatic capture")).toBeInTheDocument();
     expect(screen.getByText("Listener")).toBeInTheDocument();
     expect(screen.getByText("Paired extension")).toBeInTheDocument();
@@ -153,9 +154,9 @@ describe("App shell", () => {
 
   it("navigates to the final settings cards", async () => {
     await renderApp();
-    await userEvent.click(screen.getByRole("button", { name: /Settings & Pairing/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Settings/ }));
 
-    expect(screen.getByRole("heading", { name: "Settings & Pairing" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Scheduling" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Data" })).not.toBeInTheDocument();
   });

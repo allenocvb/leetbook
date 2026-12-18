@@ -60,7 +60,7 @@ export function ReviewSessionView({
       <main className="review-session__stage">
         <div className="review-session__content">
           <div className="review-session__eyebrow">
-            Due today{current.tags[0] ? ` · ${current.tags[0]}` : ""}
+            Practice{current.tags[0] ? ` · ${current.tags[0]}` : ""}
           </div>
           <h1 className="review-session__title">{current.title}</h1>
           <div className="review-session__meta">
